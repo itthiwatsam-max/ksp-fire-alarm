@@ -1,0 +1,763 @@
+import React, { useMemo, useState } from 'react';
+import {
+  Flame,
+  Radio,
+  Volume2,
+  Lightbulb,
+  Hand,
+  Wind,
+  BatteryCharging,
+  Waves,
+  Sliders,
+  Cpu,
+  CheckCircle2,
+  AlertTriangle,
+  Ban,
+  Search,
+  Download,
+  MapPin,
+  Filter,
+  ShieldAlert,
+  ChevronLeft,
+  ChevronRight,
+} from 'lucide-react';
+import {
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Tooltip,
+  CartesianGrid,
+  Legend,
+  Cell,
+} from 'recharts';
+import type { DeviceRecord, LiveReportData, SimAlert } from '../types';
+import {
+  buildUnifiedDeviceHealth,
+  type DeviceCategoryKey,
+} from '../utils/deviceCatalog';
+import { StatusBadge } from './StatusBadge';
+
+interface DeviceHealthPageProps {
+  devices: DeviceRecord[];
+  liveReport: LiveReportData;
+  simAlerts: SimAlert[];
+  onJumpToFloor: (screen: string) => void;
+}
+
+const PAGE_SIZE = 40;
+
+const CATEGORY_ICON: Record<DeviceCategoryKey, React.ReactNode> = {
+  smoke: <Flame className="w-4 h-4 text-rose-600" />,
+  beam: <Radio className="w-4 h-4 text-indigo-600" />,
+  speaker: <Volume2 className="w-4 h-4 text-sky-600" />,
+  strobe: <Lightbulb className="w-4 h-4 text-amber-600" />,
+  manual: <Hand className="w-4 h-4 text-red-600" />,
+  gas: <Wind className="w-4 h-4 text-orange-600" />,
+  psu: <BatteryCharging className="w-4 h-4 text-emerald-600" />,
+  flow: <Waves className="w-4 h-4 text-cyan-600" />,
+  supervisory: <Sliders className="w-4 h-4 text-purple-600" />,
+  panel: <Cpu className="w-4 h-4 text-slate-600" />,
+};
+
+function exportDeviceCsv(
+  rows: ReturnType<typeof buildUnifiedDeviceHealth>['items'],
+  reportDate: string
+) {
+  const esc = (v: string | number) => {
+    const s = String(v ?? '');
+    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const headers = [
+    'Category',
+    'Device Name',
+    'Node',
+    'Point Address',
+    'Building',
+    'Floor/Screen',
+    'Health Status',
+    'Detail',
+    'Last Updated',
+    'Historical Events',
+  ];
+  const lines = [
+    headers.join(','),
+    ...rows.map((r) =>
+      [
+        r.category.toUpperCase(),
+        r.name,
+        r.nodeAddress,
+        r.pointAddress,
+        r.building,
+        r.screen,
+        r.healthStatus,
+        r.statusDetail,
+        r.lastUpdated,
+        r.historicalEvents,
+      ]
+        .map(esc)
+        .join(',')
+    ),
+  ];
+  const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `ksp-device-health-${reportDate}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+export const DeviceHealthPage: React.FC<DeviceHealthPageProps> = ({
+  devices,
+  liveReport,
+  simAlerts,
+  onJumpToFloor,
+}) => {
+  const [includePanel, setIncludePanel] = useState(false);
+  const [selectedCategory, setSelectedCategory] = useState<DeviceCategoryKey | 'ALL'>('ALL');
+  const [statusFilter, setStatusFilter] = useState<'ALL' | 'FAULTY' | 'Normal' | 'Trouble' | 'Disabled'>('ALL');
+  const [buildingFilter, setBuildingFilter] = useState('ALL');
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+
+  const catalog = useMemo(
+    () => buildUnifiedDeviceHealth(devices, liveReport, simAlerts, includePanel),
+    [devices, liveReport, simAlerts, includePanel]
+  );
+
+  const worstCategory = useMemo(() => {
+    return [...catalog.categories]
+      .filter((c) => c.total > 0)
+      .sort((a, b) => b.faultyPct - a.faultyPct)[0];
+  }, [catalog.categories]);
+
+  const buildings = useMemo(
+    () => Array.from(new Set(catalog.items.map((i) => i.building))).sort(),
+    [catalog.items]
+  );
+
+  const filteredDevices = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return catalog.items.filter((item) => {
+      if (selectedCategory !== 'ALL' && item.category !== selectedCategory) return false;
+      if (buildingFilter !== 'ALL' && item.building !== buildingFilter) return false;
+      if (statusFilter === 'FAULTY' && item.healthStatus === 'Normal') return false;
+      if (statusFilter === 'Normal' && item.healthStatus !== 'Normal') return false;
+      if (statusFilter === 'Trouble' && item.healthStatus !== 'Trouble' && item.healthStatus !== 'Supervisory')
+        return false;
+      if (statusFilter === 'Disabled' && item.healthStatus !== 'Disabled') return false;
+      if (q) {
+        const hay = `${item.name} ${item.nodeAddress} ${item.pointAddress} ${item.building} ${item.screen} ${item.statusDetail}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [catalog.items, selectedCategory, buildingFilter, statusFilter, search]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredDevices.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const startIdx = (safePage - 1) * PAGE_SIZE;
+
+  // Chart data
+  const countChartData = useMemo(
+    () =>
+      catalog.categories.map((c) => ({
+        name: c.meta.shortLabel,
+        ปกติ: c.normal,
+        Trouble: c.trouble,
+        Disabled: c.disabled,
+      })),
+    [catalog.categories]
+  );
+
+  const pctChartData = useMemo(
+    () =>
+      [...catalog.categories]
+        .sort((a, b) => b.faultyPct - a.faultyPct)
+        .map((c) => ({
+          name: c.meta.shortLabel,
+          faultyPct: c.faultyPct,
+          normalPct: c.normalPct,
+          faultyCount: c.faulty,
+          total: c.total,
+        })),
+    [catalog.categories]
+  );
+
+  return (
+    <div className="space-y-6">
+      {/* Top Executive KPI Cards */}
+      <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        {/* Total Devices */}
+        <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-500">
+              อุปกรณ์ทั้งหมดในระบบ ({includePanel ? 'รวมตู้/ลูป' : 'ภาคสนาม'})
+            </span>
+            <Cpu className="w-4 h-4 text-slate-500" />
+          </div>
+          <div className="mt-2 flex items-baseline gap-2">
+            <span className="text-3xl font-bold font-mono-num text-slate-900">
+              {catalog.totals.total.toLocaleString()}
+            </span>
+            <span className="text-xs text-slate-500 font-medium">จุดอุปกรณ์</span>
+          </div>
+          <div className="mt-3 flex items-center justify-between text-[11px] text-slate-500">
+            <span>ครอบคลุม {catalog.categories.length} ประเภทหลัก</span>
+            <label className="inline-flex items-center gap-1.5 font-semibold text-slate-700 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={includePanel}
+                onChange={(e) => {
+                  setIncludePanel(e.target.checked);
+                  setSelectedCategory('ALL');
+                  setPage(1);
+                }}
+                className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+              />
+              รวมตู้/ลูป
+            </label>
+          </div>
+        </div>
+
+        {/* Normal / Operational */}
+        <div className="bg-white border border-emerald-200 rounded-xl p-4 shadow-xs">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold text-emerald-900">สถานะปกติ (พร้อมใช้งาน)</span>
+            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+          </div>
+          <div className="mt-2 flex items-baseline justify-between">
+            <div className="flex items-baseline gap-2">
+              <span className="text-3xl font-bold font-mono-num text-emerald-700">
+                {catalog.totals.normal.toLocaleString()}
+              </span>
+              <span className="text-xs text-emerald-700/80 font-medium">จุด</span>
+            </div>
+            <span className="text-lg font-bold font-mono-num text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-lg">
+              {catalog.totals.normalPct}%
+            </span>
+          </div>
+          <div className="mt-3 h-2 bg-slate-100 rounded-full overflow-hidden">
+            <div
+              className="h-full bg-emerald-500 rounded-full transition-all"
+              style={{ width: `${catalog.totals.normalPct}%` }}
+            />
+          </div>
+        </div>
+
+        {/* Faulty / Not Ready (Trouble + Disabled) */}
+        <div className="bg-white border border-amber-300 rounded-xl p-4 shadow-xs">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold text-amber-950">ชำรุด / ปิดใช้งาน (ไม่พร้อมใช้)</span>
+            <AlertTriangle className="w-4 h-4 text-amber-600" />
+          </div>
+          <div className="mt-2 flex items-baseline justify-between">
+            <div className="flex items-baseline gap-2">
+              <span className="text-3xl font-bold font-mono-num text-amber-800">
+                {catalog.totals.faulty.toLocaleString()}
+              </span>
+              <span className="text-xs text-amber-800/80 font-medium">จุด</span>
+            </div>
+            <span className="text-lg font-bold font-mono-num text-amber-900 bg-amber-50 border border-amber-300 px-2 py-0.5 rounded-lg">
+              {catalog.totals.faultyPct}%
+            </span>
+          </div>
+          <div className="mt-2.5 flex items-center gap-2 text-[11px] font-mono-num">
+            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 font-bold">
+              <AlertTriangle className="w-3 h-3" /> Trouble: {catalog.totals.trouble}
+            </span>
+            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-blue-100 text-blue-900 font-bold">
+              <Ban className="w-3 h-3" /> Disabled: {catalog.totals.disabled}
+            </span>
+          </div>
+        </div>
+
+        {/* Highest Fault Rate Category */}
+        <div className="bg-white border border-red-200 rounded-xl p-4 shadow-xs">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold text-red-900">ประเภทที่ชำรุดสัดส่วนสูงสุด</span>
+            <ShieldAlert className="w-4 h-4 text-red-600" />
+          </div>
+          {worstCategory ? (
+            <>
+              <div className="mt-2 flex items-baseline justify-between gap-2">
+                <span className="text-lg font-bold text-slate-900 truncate">
+                  {worstCategory.meta.nameEn}
+                </span>
+                <span className="text-lg font-bold font-mono-num text-red-700 bg-red-50 border border-red-200 px-2 py-0.5 rounded-lg shrink-0">
+                  {worstCategory.faultyPct}%
+                </span>
+              </div>
+              <div className="mt-1 text-[11px] text-slate-500">
+                {worstCategory.meta.nameTh} • ชำรุด/ปิด{' '}
+                <strong className="font-mono-num text-red-700">{worstCategory.faulty}</strong> จาก{' '}
+                <strong className="font-mono-num text-slate-800">{worstCategory.total}</strong> จุด
+              </div>
+            </>
+          ) : (
+            <div className="mt-3 text-xs text-slate-500">อุปกรณ์ทั้งหมดปกติ 100%</div>
+          )}
+        </div>
+      </section>
+
+      {/* Device Category Breakdown Grid (Smoke, Beam, Speaker, Strobe, Manual Pull, Gas, PSU, etc.) */}
+      <section className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-bold text-slate-900">
+              สรุปสถานะแยกตามประเภทอุปกรณ์ (คลิกที่การ์ดเพื่อกรองตารางด้านล่าง)
+            </h2>
+            <p className="text-xs text-slate-500">
+              เปรียบเทียบจำนวนทั้งหมด • ปกติ (%) • ชำรุด/ปิดใช้งาน (%) อ้างอิงรายงานล่าสุด {liveReport.reportDateLabel}
+            </p>
+          </div>
+          {selectedCategory !== 'ALL' && (
+            <button
+              onClick={() => {
+                setSelectedCategory('ALL');
+                setPage(1);
+              }}
+              className="text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 px-3 py-1 rounded-lg"
+            >
+              แสดงทุกประเภท
+            </button>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          {catalog.categories.map((cat) => {
+            const isSelected = selectedCategory === cat.meta.key;
+            const troublePct = cat.total > 0 ? (cat.trouble / cat.total) * 100 : 0;
+            const disabledPct = cat.total > 0 ? (cat.disabled / cat.total) * 100 : 0;
+            const firePct = cat.total > 0 ? (cat.fire / cat.total) * 100 : 0;
+
+            return (
+              <button
+                key={cat.meta.key}
+                onClick={() => {
+                  setSelectedCategory(isSelected ? 'ALL' : cat.meta.key);
+                  setPage(1);
+                }}
+                className={`text-left bg-white rounded-xl p-4 border transition shadow-xs hover:shadow-sm ${
+                  isSelected
+                    ? 'border-blue-600 ring-2 ring-blue-500/20 bg-blue-50/20'
+                    : 'border-slate-200 hover:border-slate-300'
+                }`}
+              >
+                {/* Header */}
+                <div className="flex items-start justify-between gap-2 mb-3">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-9 h-9 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0">
+                      {CATEGORY_ICON[cat.meta.key]}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-sm font-bold text-slate-900 truncate">
+                        {cat.meta.nameEn}
+                      </div>
+                      <div className="text-[11px] text-slate-500 truncate">{cat.meta.nameTh}</div>
+                    </div>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <div className="text-lg font-bold font-mono-num text-slate-900">
+                      {cat.total}
+                    </div>
+                    <div className="text-[10px] text-slate-400">ทั้งหมด</div>
+                  </div>
+                </div>
+
+                {/* Health Stacked Progress Bar */}
+                <div className="h-2.5 bg-slate-100 rounded-full overflow-hidden flex mb-3">
+                  {cat.normal > 0 && (
+                    <div
+                      className="h-full bg-emerald-500"
+                      style={{ width: `${cat.normalPct}%` }}
+                      title={`ปกติ: ${cat.normal} (${cat.normalPct}%)`}
+                    />
+                  )}
+                  {cat.fire > 0 && (
+                    <div
+                      className="h-full bg-red-600"
+                      style={{ width: `${Math.max(firePct, 2)}%` }}
+                      title={`Fire: ${cat.fire}`}
+                    />
+                  )}
+                  {cat.trouble > 0 && (
+                    <div
+                      className="h-full bg-amber-400"
+                      style={{ width: `${Math.max(troublePct, 2)}%` }}
+                      title={`Trouble: ${cat.trouble}`}
+                    />
+                  )}
+                  {cat.disabled > 0 && (
+                    <div
+                      className="h-full bg-blue-600"
+                      style={{ width: `${Math.max(disabledPct, 2)}%` }}
+                      title={`Disabled: ${cat.disabled}`}
+                    />
+                  )}
+                </div>
+
+                {/* Metrics Row: Normal vs Faulty + Percentages */}
+                <div className="grid grid-cols-2 gap-2 text-xs">
+                  <div className="p-2 rounded-lg bg-emerald-50/70 border border-emerald-200/70">
+                    <div className="text-[10px] font-semibold text-emerald-800">ปกติ (Normal)</div>
+                    <div className="mt-0.5 flex items-baseline justify-between font-mono-num">
+                      <span className="font-bold text-emerald-900 text-sm">{cat.normal}</span>
+                      <span className="font-bold text-emerald-700 text-xs">{cat.normalPct}%</span>
+                    </div>
+                  </div>
+
+                  <div
+                    className={`p-2 rounded-lg border ${
+                      cat.faulty > 0
+                        ? 'bg-amber-50/80 border-amber-200'
+                        : 'bg-slate-50 border-slate-200'
+                    }`}
+                  >
+                    <div
+                      className={`text-[10px] font-semibold ${
+                        cat.faulty > 0 ? 'text-amber-900' : 'text-slate-500'
+                      }`}
+                    >
+                      ชำรุด / ปิดใช้งาน
+                    </div>
+                    <div className="mt-0.5 flex items-baseline justify-between font-mono-num">
+                      <span
+                        className={`font-bold text-sm ${
+                          cat.faulty > 0 ? 'text-amber-900' : 'text-slate-600'
+                        }`}
+                      >
+                        {cat.faulty}
+                      </span>
+                      <span
+                        className={`font-bold text-xs ${
+                          cat.faultyPct >= 20
+                            ? 'text-red-700'
+                            : cat.faulty > 0
+                            ? 'text-amber-800'
+                            : 'text-slate-500'
+                        }`}
+                      >
+                        {cat.faultyPct}%
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Sub-breakdown: Trouble vs Disabled */}
+                {cat.faulty > 0 && (
+                  <div className="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] font-mono-num text-slate-500">
+                    <span>
+                      Trouble:{' '}
+                      <strong className={cat.trouble > 0 ? 'text-amber-700' : 'text-slate-400'}>
+                        {cat.trouble}
+                      </strong>
+                    </span>
+                    <span>
+                      Disabled:{' '}
+                      <strong className={cat.disabled > 0 ? 'text-blue-700' : 'text-slate-400'}>
+                        {cat.disabled}
+                      </strong>
+                    </span>
+                  </div>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Visual Comparison Charts */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        {/* Stacked Counts by Device Type */}
+        <div className="lg:col-span-7 bg-white border border-slate-200 rounded-xl p-5 shadow-xs">
+          <div className="mb-4">
+            <h3 className="text-sm font-bold text-slate-900">
+              เปรียบเทียบจำนวนอุปกรณ์แยกตามประเภท (ปกติ vs Trouble vs Disabled)
+            </h3>
+            <p className="text-xs text-slate-500">
+              แสดงจำนวนจุดจริงของ Smoke, Beam, Speaker, Strobe, Manual Pull, Gas, PSU ฯลฯ
+            </p>
+          </div>
+          <div className="h-68">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={countChartData} margin={{ top: 8, right: 12, left: 0, bottom: 26 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                <XAxis
+                  dataKey="name"
+                  interval={0}
+                  angle={-20}
+                  textAnchor="end"
+                  tick={{ fontSize: 10, fill: '#475569' }}
+                />
+                <YAxis tick={{ fontSize: 11, fill: '#64748b' }} />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: '#fff',
+                    borderColor: '#cbd5e1',
+                    borderRadius: '8px',
+                    fontSize: '12px',
+                  }}
+                />
+                <Legend wrapperStyle={{ fontSize: '12px' }} />
+                <Bar dataKey="ปกติ" stackId="a" fill="#10b981" />
+                <Bar dataKey="Trouble" stackId="a" fill="#f59e0b" />
+                <Bar dataKey="Disabled" stackId="a" fill="#2563eb" radius={[3, 3, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        {/* Fault Rate Percentage Ranking */}
+        <div className="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-5 shadow-xs">
+          <div className="mb-4">
+            <h3 className="text-sm font-bold text-slate-900">
+              อัตราส่วนชำรุด / ปิดใช้งาน (%) แยกตามประเภท
+            </h3>
+            <p className="text-xs text-slate-500">
+              เรียงจากประเภทที่มีเปอร์เซ็นต์ไม่พร้อมใช้งานสูงสุดไปต่ำสุด
+            </p>
+          </div>
+          <div className="h-64">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart
+                data={pctChartData}
+                layout="vertical"
+                margin={{ top: 4, right: 24, left: 10, bottom: 0 }}
+              >
+                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" horizontal={false} />
+                <XAxis
+                  type="number"
+                  domain={[0, 100]}
+                  unit="%"
+                  tick={{ fontSize: 10, fill: '#64748b' }}
+                />
+                <YAxis
+                  type="category"
+                  dataKey="name"
+                  width={95}
+                  tick={{ fontSize: 11, fill: '#334155' }}
+                />
+                <Tooltip
+                  formatter={(value: number) => [`${value}%`, 'ชำรุด/ปิดใช้งาน']}
+                  contentStyle={{
+                    backgroundColor: '#fff',
+                    borderColor: '#cbd5e1',
+                    borderRadius: '8px',
+                    fontSize: '12px',
+                  }}
+                />
+                <Bar dataKey="faultyPct" name="ชำรุด (%)" radius={[0, 4, 4, 0]}>
+                  {pctChartData.map((entry) => (
+                    <Cell
+                      key={entry.name}
+                      fill={
+                        entry.faultyPct >= 25
+                          ? '#dc2626'
+                          : entry.faultyPct >= 10
+                          ? '#f59e0b'
+                          : '#3b82f6'
+                      }
+                    />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+      </section>
+
+      {/* Device Directory Table */}
+      <section className="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
+        <div className="p-4 border-b border-slate-200 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">
+                รายการอุปกรณ์ทั้งหมด ({filteredDevices.length.toLocaleString()} จุด)
+              </h3>
+              <p className="text-xs text-slate-500">
+                กรองดูรายตัวตามประเภทอุปกรณ์, สถานะ (ปกติ / ชำรุด / ปิดใช้งาน) หรืออาคาร
+              </p>
+            </div>
+            <button
+              onClick={() => exportDeviceCsv(filteredDevices, liveReport.reportDate)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition"
+            >
+              <Download className="w-3.5 h-3.5" />
+              Export CSV ({filteredDevices.length})
+            </button>
+          </div>
+
+          {/* Filters */}
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative flex-1 min-w-[200px]">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
+                placeholder="ค้นหาชื่ออุปกรณ์ เช่น 2ZD01, BEAM, SPEAKER, 401-FA..."
+                className="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+              />
+            </div>
+
+            <Filter className="w-3.5 h-3.5 text-slate-400" />
+
+            <select
+              value={selectedCategory}
+              onChange={(e) => {
+                setSelectedCategory(e.target.value as DeviceCategoryKey | 'ALL');
+                setPage(1);
+              }}
+              className="px-2.5 py-2 text-xs bg-white border border-slate-200 rounded-lg font-medium text-slate-700"
+            >
+              <option value="ALL">ทุกประเภทอุปกรณ์</option>
+              {catalog.categories.map((c) => (
+                <option key={c.meta.key} value={c.meta.key}>
+                  {c.meta.nameEn} ({c.total})
+                </option>
+              ))}
+            </select>
+
+            <select
+              value={statusFilter}
+              onChange={(e) => {
+                setStatusFilter(e.target.value as typeof statusFilter);
+                setPage(1);
+              }}
+              className="px-2.5 py-2 text-xs bg-white border border-slate-200 rounded-lg font-medium text-slate-700"
+            >
+              <option value="ALL">ทุกสถานะ</option>
+              <option value="FAULTY">ชำรุด / ปิดใช้งานทั้งหมด ({catalog.totals.faulty})</option>
+              <option value="Trouble">เฉพาะ Trouble ({catalog.totals.trouble})</option>
+              <option value="Disabled">เฉพาะ Disabled ({catalog.totals.disabled})</option>
+              <option value="Normal">เฉพาะปกติ ({catalog.totals.normal})</option>
+            </select>
+
+            <select
+              value={buildingFilter}
+              onChange={(e) => {
+                setBuildingFilter(e.target.value);
+                setPage(1);
+              }}
+              className="px-2.5 py-2 text-xs bg-white border border-slate-200 rounded-lg font-medium text-slate-700"
+            >
+              <option value="ALL">ทุกอาคาร ({buildings.length})</option>
+              {buildings.map((b) => (
+                <option key={b} value={b}>
+                  {b}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-xs">
+            <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 text-left">
+              <tr>
+                <th className="py-2.5 pl-4 pr-2 font-semibold">ประเภท</th>
+                <th className="py-2.5 px-2 font-semibold">ชื่อจุดอุปกรณ์ (Point Name)</th>
+                <th className="py-2.5 px-2 font-semibold">Node / Address</th>
+                <th className="py-2.5 px-2 font-semibold">อาคาร / ชั้น</th>
+                <th className="py-2.5 px-2 font-semibold">สถานะปัจจุบัน</th>
+                <th className="py-2.5 px-2 font-semibold">อัปเดตล่าสุด</th>
+                <th className="py-2.5 pl-2 pr-4 text-right font-semibold">แปลน</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {filteredDevices.slice(startIdx, startIdx + PAGE_SIZE).map((item) => {
+                const catMeta = catalog.categories.find((c) => c.meta.key === item.category);
+                return (
+                  <tr key={item.id} className="hover:bg-slate-50">
+                    <td className="py-2.5 pl-4 pr-2 whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700">
+                        {CATEGORY_ICON[item.category]}
+                        {catMeta?.meta.shortLabel || item.category}
+                      </span>
+                    </td>
+                    <td className="py-2.5 px-2">
+                      <div className="font-semibold text-slate-900 max-w-[230px] truncate" title={item.name}>
+                        {item.name}
+                      </div>
+                      <div className="text-[11px] text-slate-400">{item.pointType}</div>
+                    </td>
+                    <td className="py-2.5 px-2 font-mono-num whitespace-nowrap">
+                      <span className="font-bold text-slate-800">{item.nodeAddress}</span>
+                      <span className="text-slate-400"> / </span>
+                      <span className="text-slate-600">{item.pointAddress}</span>
+                    </td>
+                    <td className="py-2.5 px-2">
+                      <div className="font-medium text-slate-800">{item.building}</div>
+                      <div className="text-[11px] text-slate-400 font-mono-num truncate max-w-[170px]">
+                        {item.screen.replace(/^KSP\\/, '')}
+                      </div>
+                    </td>
+                    <td className="py-2.5 px-2">
+                      <StatusBadge
+                        status={item.healthStatus === 'Normal' ? 'Normal' : item.statusDetail}
+                        size="xs"
+                      />
+                    </td>
+                    <td className="py-2.5 px-2 font-mono-num text-slate-600 whitespace-nowrap">
+                      {item.lastUpdated}
+                    </td>
+                    <td className="py-2.5 pl-2 pr-4 text-right whitespace-nowrap">
+                      <button
+                        onClick={() => onJumpToFloor(item.screen)}
+                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-700 hover:bg-blue-50 px-2 py-1 rounded border border-blue-200 transition whitespace-nowrap"
+                      >
+                        <MapPin className="w-3 h-3 shrink-0" />
+                        ดูแปลน
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Pagination */}
+        <div className="px-4 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs text-slate-600">
+          <div>
+            แสดง{' '}
+            <span className="font-mono-num font-semibold">
+              {filteredDevices.length === 0 ? 0 : startIdx + 1}–
+              {Math.min(startIdx + PAGE_SIZE, filteredDevices.length)}
+            </span>{' '}
+            จาก{' '}
+            <span className="font-mono-num font-semibold">
+              {filteredDevices.length.toLocaleString()}
+            </span>{' '}
+            อุปกรณ์
+          </div>
+          <div className="flex items-center gap-1.5">
+            <button
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              disabled={safePage <= 1}
+              className="p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 disabled:opacity-40"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <span className="font-mono-num px-2 font-semibold">
+              หน้า {safePage} / {totalPages}
+            </span>
+            <button
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              disabled={safePage >= totalPages}
+              className="p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 disabled:opacity-40"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+};

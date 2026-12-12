@@ -1,0 +1,25 @@
+# Dependencies & Build
+node_modules/
+dist/
+.vercel/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Local environment files
+.env
+.env.local
+.env.*.local
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+
+# Raw Fire Alarm binary backups (keep only extracted JSON in public/data)
+*.mdb
+*.HIS
+*.rar
+*.zip
