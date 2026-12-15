@@ -141,12 +141,19 @@ export const FloorplanPage: React.FC<FloorplanPageProps> = ({
     return FLOOR_SCREENS.filter((f) => getPlantFromBuilding(f.building) === plantFilter);
   }, [plantFilter]);
 
-  // If user switches plant and current screen is not in that plant, jump to first screen in that plant
+  // If user switches plant and current screen is not in that plant, jump to first screen in that plant (or Plant 2 CAD)
   useEffect(() => {
+    if (plantFilter === 'PLANT2') {
+      setViewMode('plant2cad');
+      return;
+    }
+    if (viewMode === 'plant2cad') {
+      setViewMode('floor');
+    }
     if (plantScreens.length > 0 && !plantScreens.some((s) => s.screen === selectedScreen)) {
       onSelectScreen(plantScreens[0].screen);
     }
-  }, [plantScreens, selectedScreen, onSelectScreen]);
+  }, [plantFilter, plantScreens, selectedScreen, onSelectScreen]);
 
   // Group plantScreens by building
   const buildingTree = useMemo(() => {

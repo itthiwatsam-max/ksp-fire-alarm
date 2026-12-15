@@ -205,6 +205,11 @@ export default function App() {
   };
 
   const handleNavigateFloor = (screen: string) => {
+    if (screen && screen.startsWith('KSP โรงงาน2')) {
+      setActiveTab('oldfactory');
+      setMobileMenuOpen(false);
+      return;
+    }
     if (screen && screen !== 'KSP\\SYSTEM PANEL') {
       setSelectedScreen(screen);
       // If user clicked a building outside the current plant filter, switch filter to ALL so it's visible
@@ -322,15 +327,18 @@ export default function App() {
     scopedDevices,
     scopedLiveReport,
     scopedSimAlerts,
-    false
+    false,
+    plantFilter
   ).totals.total;
 
   const plantLabelShort =
     plantFilter === 'ALL'
-      ? 'ทั้งหมด (KSP + KPPP)'
+      ? 'KSP+KPPP+KSPโรงงาน2'
       : plantFilter === 'KSP'
       ? 'โรงงานน้ำตาล (KSP)'
-      : 'โรงไฟฟ้า (KPPP)';
+      : plantFilter === 'KPPP'
+      ? 'โรงไฟฟ้า (KPPP)'
+      : 'KSP โรงงาน2';
 
   const oldFactoryCount = getOldFactoryTotals().total;
 
@@ -342,7 +350,7 @@ export default function App() {
     },
     {
       id: 'devices',
-      label: 'สถานะอุปกรณ์ทั้งหมด',
+      label: 'สถานะอุปกรณ์ทั้ง 3 พื้นที่',
       icon: <Cpu className="w-4 h-4 shrink-0" />,
       badge: `${fieldDeviceCount}`,
     },
@@ -368,12 +376,12 @@ export default function App() {
 
   const pageMeta: Record<MainTab, { title: string; subtitle: string }> = {
     overview: {
-      title: `ภาพรวมศูนย์ควบคุม & วิเคราะห์ซ่อมบำรุง — ${plantLabelShort}`,
-      subtitle: `Net 2 (NFS2-3030 & DVC) • ข้อมูลปัจจุบัน ${liveReport.reportDateLabel}`,
+      title: `ภาพรวมระบบ Fire Alarm (${plantLabelShort})`,
+      subtitle: `ONYXWorks Net 2 (NFS2-3030 & DVC) + SFP-5UD โรงงาน 2 • ข้อมูลปัจจุบัน ${liveReport.reportDateLabel}`,
     },
     devices: {
-      title: `Dashboard สถานะอุปกรณ์ — ${plantLabelShort}`,
-      subtitle: `Smoke / Beam / Speaker / Strobe / Gas / PSU • ณ ${liveReport.reportDateLabel}`,
+      title: `รวมอุปกรณ์ทั้ง 3 พื้นที่ — ${plantLabelShort}`,
+      subtitle: `Smoke / Beam / Speaker / Bell / Strobe / Gas / PSU • ปกติ % และ ชำรุด % ณ ${liveReport.reportDateLabel}`,
     },
     oldfactory: {
       title: 'KSP โรงงาน2 (Notifier SFP-5UD)',
@@ -424,18 +432,19 @@ export default function App() {
         )}
       </div>
 
-      {/* Plant Switcher inside Left Sidebar: ทั้งหมด | KSP | KPPP */}
+      {/* Plant Switcher inside Left Sidebar: ทั้งหมด | KSP | KPPP | โรงงาน2 */}
       {!collapsed && (
         <div className="px-3 pt-3 pb-2 border-b border-slate-800">
           <div className="px-1 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-            เลือกโรงงาน (Plant Scope)
+            เลือกพื้นที่ (3 พื้นที่)
           </div>
-          <div className="grid grid-cols-3 gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800">
+          <div className="grid grid-cols-2 gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800">
             {(
               [
-                { id: 'ALL', label: 'ทั้งหมด' },
+                { id: 'ALL', label: 'ทั้งหมด (3)' },
                 { id: 'KSP', label: 'KSP' },
                 { id: 'KPPP', label: 'KPPP' },
+                { id: 'PLANT2', label: 'โรงงาน2' },
               ] as const
             ).map((opt) => {
               const active = plantFilter === opt.id;
@@ -444,6 +453,8 @@ export default function App() {
                   ? 'bg-emerald-600 text-white shadow-sm'
                   : opt.id === 'KSP'
                   ? 'bg-blue-600 text-white shadow-sm'
+                  : opt.id === 'PLANT2'
+                  ? 'bg-indigo-600 text-white shadow-sm'
                   : 'bg-slate-700 text-white shadow-sm';
               return (
                 <button
@@ -696,6 +707,17 @@ export default function App() {
                   <Zap className="w-3 h-3 hidden sm:inline" />
                   KPPP
                 </button>
+                <button
+                  onClick={() => setPlantFilter('PLANT2')}
+                  className={`px-2.5 py-1 rounded-md font-bold inline-flex items-center gap-1 transition ${
+                    plantFilter === 'PLANT2'
+                      ? 'bg-indigo-600 text-white shadow-2xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <Building2 className="w-3 h-3 hidden sm:inline" />
+                  โรงงาน2
+                </button>
               </div>
 
               <button
@@ -806,8 +828,11 @@ export default function App() {
             <DeviceHealthPage
               devices={scopedDevices}
               liveReport={scopedLiveReport}
+              allDevices={devices}
+              allLiveReport={liveReport}
               simAlerts={scopedSimAlerts}
               plantFilter={plantFilter}
+              onChangePlantFilter={setPlantFilter}
               onJumpToFloor={handleNavigateFloor}
             />
           )}

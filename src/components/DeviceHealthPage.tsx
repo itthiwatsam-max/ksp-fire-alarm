@@ -20,6 +20,10 @@ import {
   ShieldAlert,
   ChevronLeft,
   ChevronRight,
+  Factory,
+  Zap,
+  Building2,
+  Layers,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -39,14 +43,22 @@ import {
   buildUnifiedDeviceHealth,
   type DeviceCategoryKey,
 } from '../utils/deviceCatalog';
-import { getPlantFromBuilding, type PlantFilter } from '../data/plantConfig';
+import {
+  getPlantFromBuilding,
+  matchesPlantFilter,
+  type PlantFilter,
+  type PlantId,
+} from '../data/plantConfig';
 import { StatusBadge } from './StatusBadge';
 
 interface DeviceHealthPageProps {
   devices: DeviceRecord[];
   liveReport: LiveReportData;
+  allDevices: DeviceRecord[];
+  allLiveReport: LiveReportData;
   simAlerts: SimAlert[];
   plantFilter: PlantFilter;
+  onChangePlantFilter: (plant: PlantFilter) => void;
   onJumpToFloor: (screen: string) => void;
 }
 
@@ -131,8 +143,11 @@ function exportDeviceCsv(
 export const DeviceHealthPage: React.FC<DeviceHealthPageProps> = ({
   devices,
   liveReport,
+  allDevices,
+  allLiveReport,
   simAlerts,
   plantFilter,
+  onChangePlantFilter,
   onJumpToFloor,
 }) => {
   const [includePanel, setIncludePanel] = useState(false);
@@ -143,9 +158,39 @@ export const DeviceHealthPage: React.FC<DeviceHealthPageProps> = ({
   const [page, setPage] = useState(1);
 
   const catalog = useMemo(
-    () => buildUnifiedDeviceHealth(devices, liveReport, simAlerts, includePanel),
-    [devices, liveReport, simAlerts, includePanel]
+    () => buildUnifiedDeviceHealth(devices, liveReport, simAlerts, includePanel, plantFilter),
+    [devices, liveReport, simAlerts, includePanel, plantFilter]
   );
+
+  // 3-Area Combined & Individual Summary (KSP + KPPP + KSP โรงงาน2)
+  const threeAreaSummary = useMemo(() => {
+    const calcFor = (p: PlantFilter) => {
+      if (p === 'ALL') {
+        return buildUnifiedDeviceHealth(allDevices, allLiveReport, [], includePanel, 'ALL').totals;
+      }
+      if (p === 'PLANT2') {
+        return buildUnifiedDeviceHealth([], allLiveReport, [], includePanel, 'PLANT2').totals;
+      }
+      const pDevs = allDevices.filter((d) => matchesPlantFilter(p, d.screen, undefined, d.nodeAddress));
+      const pItems = allLiveReport.items.filter((i) =>
+        matchesPlantFilter(p, i.screen, i.building, i.nodeAddress)
+      );
+      return buildUnifiedDeviceHealth(
+        pDevs,
+        { ...allLiveReport, items: pItems, totalActiveAcked: pItems.length },
+        [],
+        includePanel,
+        p
+      ).totals;
+    };
+
+    return [
+      { id: 'ALL' as const, label: 'รวมทั้ง 3 พื้นที่', sub: 'KSP + KPPP + โรงงาน2', border: 'border-slate-500', badgeBg: 'bg-slate-800 text-white', icon: <Layers className="w-4 h-4" />, stats: calcFor('ALL') },
+      { id: 'KSP' as const, label: 'โรงงานน้ำตาล (KSP)', sub: 'ONYXWorks', border: 'border-blue-500', badgeBg: 'bg-blue-600 text-white', icon: <Factory className="w-4 h-4" />, stats: calcFor('KSP') },
+      { id: 'KPPP' as const, label: 'โรงไฟฟ้า (KPPP)', sub: 'Power Plant & Boiler', border: 'border-emerald-500', badgeBg: 'bg-emerald-600 text-white', icon: <Zap className="w-4 h-4" />, stats: calcFor('KPPP') },
+      { id: 'PLANT2' as const, label: 'KSP โรงงาน2', sub: 'Notifier SFP-5UD', border: 'border-indigo-500', badgeBg: 'bg-indigo-600 text-white', icon: <Building2 className="w-4 h-4" />, stats: calcFor('PLANT2') },
+    ];
+  }, [allDevices, allLiveReport, includePanel]);
 
   const worstCategory = useMemo(() => {
     return [...catalog.categories]
@@ -212,7 +257,7 @@ export const DeviceHealthPage: React.FC<DeviceHealthPageProps> = ({
       string,
       {
         building: string;
-        plant: 'KSP' | 'KPPP';
+        plant: PlantId;
         total: number;
         normal: number;
         trouble: number;
@@ -264,13 +309,82 @@ export const DeviceHealthPage: React.FC<DeviceHealthPageProps> = ({
 
   const scopeBadgeLabel =
     plantFilter === 'ALL'
-      ? 'ทั้งหมด (KSP + KPPP)'
+      ? 'รวมทั้ง 3 พื้นที่ (KSP + KPPP + KSP โรงงาน2)'
       : plantFilter === 'KSP'
       ? 'โรงงานน้ำตาล (KSP)'
-      : 'โรงไฟฟ้า (KPPP)';
+      : plantFilter === 'KPPP'
+      ? 'โรงไฟฟ้า (KPPP)'
+      : 'KSP โรงงาน2';
 
   return (
     <div className="space-y-6">
+      {/* 3-Area Overview Strip (รวมทั้ง 3 พื้นที่ + KSP + KPPP + KSP โรงงาน2) */}
+      <section className="space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-bold text-slate-900">
+              สรุปรวมอุปกรณ์ทั้ง 3 พื้นที่ (KSP + KPPP + KSP โรงงาน2) — ปกติ % / ชำรุด %
+            </h2>
+            <p className="text-[11px] text-slate-500">
+              คลิกการ์ดเพื่อสลับดูรายละเอียดเฉพาะพื้นที่ หรือดูยอดรวมทั้ง 3 พื้นที่
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
+          {threeAreaSummary.map((area) => {
+            const active = plantFilter === area.id;
+            return (
+              <button
+                key={area.id}
+                onClick={() => {
+                  onChangePlantFilter(area.id);
+                  setBuildingFilter('ALL');
+                  setPage(1);
+                }}
+                className={`text-left bg-white rounded-xl p-3.5 border-2 transition shadow-sm hover:shadow-md ${
+                  active ? `${area.border} ring-2 ring-blue-500/20` : 'border-slate-300 hover:border-slate-400'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2 mb-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${area.badgeBg}`}>
+                      {area.icon}
+                    </span>
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-slate-900 truncate">{area.label}</div>
+                      <div className="text-[10px] text-slate-500 truncate">{area.sub}</div>
+                    </div>
+                  </div>
+                  <span className="font-mono-num text-base font-bold text-slate-900 shrink-0">
+                    {area.stats.total}
+                  </span>
+                </div>
+
+                {/* Progress Bar */}
+                <div className="h-2 bg-slate-100 rounded-full overflow-hidden flex mb-2">
+                  <div className="h-full bg-emerald-500" style={{ width: `${area.stats.normalPct}%` }} />
+                  <div className="h-full bg-amber-500" style={{ width: `${area.stats.faultyPct}%` }} />
+                </div>
+
+                <div className="flex items-center justify-between text-[11px] font-mono-num">
+                  <span className="text-emerald-700 font-bold">
+                    ปกติ {area.stats.normal} ({area.stats.normalPct}%)
+                  </span>
+                  <span
+                    className={`font-bold ${
+                      area.stats.faulty > 0 ? 'text-amber-800' : 'text-slate-400'
+                    }`}
+                  >
+                    ชำรุด {area.stats.faulty} ({area.stats.faultyPct}%)
+                  </span>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
       {/* Top Executive KPI Cards */}
       <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         {/* Total Devices */}

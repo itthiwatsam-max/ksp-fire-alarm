@@ -100,7 +100,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
         items: pLiveItems,
         totalActiveAcked: pLiveItems.length,
       };
-      const health = buildUnifiedDeviceHealth(pDevices, pLiveReport, [], false);
+      const health = buildUnifiedDeviceHealth(pDevices, pLiveReport, [], false, plant);
       const fire = pLiveItems.filter((i) => i.statusClass === 'Fire').length;
       const trouble = pLiveItems.filter((i) => i.statusClass === 'Trouble').length;
       const disabled = pLiveItems.filter((i) => i.statusClass === 'Disabled').length;
@@ -492,20 +492,20 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
 
           <div className="grid grid-cols-4 gap-1.5 text-center font-mono-num">
             <div className="p-1.5 rounded-lg bg-slate-50 border border-slate-200">
-              <div className="text-[9px] font-semibold text-slate-500">ทั้งหมด</div>
+              <div className="text-[9px] font-semibold text-slate-500">อุปกรณ์</div>
               <div className="text-sm font-bold text-slate-900">{oldFactoryTotals.total}</div>
             </div>
-            <div className="p-1.5 rounded-lg bg-rose-50 border border-rose-200">
-              <div className="text-[9px] font-semibold text-rose-700">Smoke</div>
-              <div className="text-sm font-bold text-rose-800">{oldFactoryTotals.smoke}</div>
+            <div className="p-1.5 rounded-lg bg-red-50/70 border border-red-200">
+              <div className="text-[9px] font-semibold text-red-700">Fire</div>
+              <div className="text-sm font-bold text-red-700">0</div>
             </div>
-            <div className="p-1.5 rounded-lg bg-amber-50 border border-amber-200">
-              <div className="text-[9px] font-semibold text-amber-800">Manual</div>
-              <div className="text-sm font-bold text-amber-900">{oldFactoryTotals.manual}</div>
+            <div className="p-1.5 rounded-lg bg-amber-50 border border-amber-300">
+              <div className="text-[9px] font-semibold text-amber-800">Trouble</div>
+              <div className="text-sm font-bold text-amber-900">{oldFactoryTotals.fail}</div>
             </div>
-            <div className="p-1.5 rounded-lg bg-emerald-50 border border-emerald-300">
-              <div className="text-[9px] font-semibold text-emerald-800">Fail</div>
-              <div className="text-sm font-bold text-emerald-800">{oldFactoryTotals.fail}</div>
+            <div className="p-1.5 rounded-lg bg-blue-50 border border-blue-300">
+              <div className="text-[9px] font-semibold text-blue-800">Disabled</div>
+              <div className="text-sm font-bold text-blue-900">0</div>
             </div>
           </div>
         </div>

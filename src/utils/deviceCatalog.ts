@@ -1,4 +1,6 @@
 import type { DeviceRecord, LiveReportData, SimAlert } from '../types';
+import { OLD_FACTORY_META, OLD_FACTORY_PANELS } from '../data/oldFactoryData';
+import type { PlantFilter } from '../data/plantConfig';
 
 export type DeviceCategoryKey =
   | 'smoke'
@@ -23,7 +25,7 @@ export interface DeviceCategoryMeta {
 export const DEVICE_CATEGORIES: DeviceCategoryMeta[] = [
   { key: 'smoke', nameEn: 'Smoke Detector', nameTh: 'อุปกรณ์ตรวจจับควัน (S-Detector)', shortLabel: 'Smoke', isFieldDevice: true },
   { key: 'beam', nameEn: 'Beam Detector', nameTh: 'บีมตรวจจับควันระยะไกล', shortLabel: 'Beam', isFieldDevice: true },
-  { key: 'speaker', nameEn: 'Speaker', nameTh: 'ลำโพงแจ้งเหตุฉุกเฉิน', shortLabel: 'Speaker', isFieldDevice: true },
+  { key: 'speaker', nameEn: 'Speaker / Alarm Bell', nameTh: 'ลำโพง / กระดิ่งแจ้งเหตุ', shortLabel: 'Speaker / Bell', isFieldDevice: true },
   { key: 'strobe', nameEn: 'Strobe Light', nameTh: 'ไฟแฟลชแจ้งเหตุเพลิงไหม้', shortLabel: 'Strobe', isFieldDevice: true },
   { key: 'manual', nameEn: 'Manual Pull Station', nameTh: 'ปุ่มกดแจ้งเหตุฉุกเฉิน (F-Detector)', shortLabel: 'Manual Pull', isFieldDevice: true },
   { key: 'gas', nameEn: 'Gas Detector', nameTh: 'อุปกรณ์ตรวจจับแก๊สรั่ว (LPG)', shortLabel: 'Gas', isFieldDevice: true },
@@ -137,11 +139,98 @@ export function classifyDeviceCategory(
   return null;
 }
 
+export function buildPlant2UnifiedDevices(includePanelLevel = false): UnifiedDeviceItem[] {
+  const result: UnifiedDeviceItem[] = [];
+  for (const panel of OLD_FACTORY_PANELS) {
+    const nodeCode = panel.id === 'milling2' ? 'SFP-5UD-1' : 'SFP-5UD-2';
+    const bld = `KSP โรงงาน2 — ${panel.nameTh}`;
+    const screen = `KSP โรงงาน2\\${panel.nameTh}`;
+
+    for (const row of panel.summary) {
+      let cat: DeviceCategoryKey = 'panel';
+      let isField = true;
+      let pointTypeLabel = row.description;
+
+      if (row.category === 'Smoke Detector') {
+        cat = 'smoke';
+      } else if (row.category === 'Manual Station') {
+        cat = 'manual';
+      } else if (row.category === 'Battery') {
+        cat = 'psu';
+      } else if (row.category === 'FCP') {
+        cat = 'panel';
+        isField = false;
+      } else if (row.category === 'Alarm Bell / Strobe') {
+        // Factory 2 has 5 Alarm Bells + 2 Horn w/Strobe; Milling 2 has 11 Alarm Bells
+        const strobeCount = panel.id === 'factory2' ? 2 : 0;
+        const bellCount = row.total - strobeCount;
+        for (let i = 1; i <= bellCount; i++) {
+          result.push({
+            id: `p2-${panel.id}-bell-${i}`,
+            category: 'speaker',
+            name: `Alarm Bell 6" #${i} (${panel.nameTh})`,
+            nodeAddress: nodeCode,
+            pointAddress: `ZA-${i}`,
+            pointType: 'Alarm Bell 6"',
+            building: bld,
+            screen,
+            healthStatus: 'Normal',
+            statusDetail: 'Pass / ทำงานปกติ',
+            lastUpdated: OLD_FACTORY_META.inspectionDateIso,
+            historicalEvents: 1,
+            source: 'live',
+          });
+        }
+        for (let i = 1; i <= strobeCount; i++) {
+          result.push({
+            id: `p2-${panel.id}-strobe-${i}`,
+            category: 'strobe',
+            name: `Horn w/Strobe #${i} (${panel.nameTh})`,
+            nodeAddress: nodeCode,
+            pointAddress: `ZA4-${i}`,
+            pointType: 'Horn w/Strobe',
+            building: bld,
+            screen,
+            healthStatus: 'Normal',
+            statusDetail: 'Pass / ทำงานปกติ',
+            lastUpdated: OLD_FACTORY_META.inspectionDateIso,
+            historicalEvents: 1,
+            source: 'live',
+          });
+        }
+        continue;
+      }
+
+      if (!includePanelLevel && !isField) continue;
+
+      for (let i = 1; i <= row.total; i++) {
+        result.push({
+          id: `p2-${panel.id}-${cat}-${i}`,
+          category: cat,
+          name: `${row.description} #${i} (${panel.nameTh})`,
+          nodeAddress: nodeCode,
+          pointAddress: `${cat.toUpperCase()}-${i}`,
+          pointType: pointTypeLabel,
+          building: bld,
+          screen,
+          healthStatus: 'Normal',
+          statusDetail: row.remark || 'Pass / ทำงานปกติ',
+          lastUpdated: OLD_FACTORY_META.inspectionDateIso,
+          historicalEvents: 1,
+          source: 'live',
+        });
+      }
+    }
+  }
+  return result;
+}
+
 export function buildUnifiedDeviceHealth(
   devices: DeviceRecord[],
   liveReport: LiveReportData,
   simAlerts: SimAlert[],
-  includePanelLevel = false
+  includePanelLevel = false,
+  plantFilter: PlantFilter = 'ALL'
 ): {
   items: UnifiedDeviceItem[];
   categories: CategoryHealthSummary[];
@@ -194,7 +283,13 @@ export function buildUnifiedDeviceHealth(
 
   const unified: UnifiedDeviceItem[] = [];
 
-  // 1. Add all classified hardware devices from History.mdb
+  // 0. Include KSP โรงงาน2 (Notifier SFP-5UD) devices when viewing ALL or PLANT2
+  if (plantFilter === 'ALL' || plantFilter === 'PLANT2') {
+    unified.push(...buildPlant2UnifiedDevices(includePanelLevel));
+  }
+
+  // 1. Add all classified hardware devices from History.mdb (when not strictly PLANT2)
+  if (plantFilter !== 'PLANT2') {
   for (const d of devices) {
     const cat = classifyDeviceCategory(d.pointAlias || d.pointAddress, d.pointType);
     if (!cat) continue;
@@ -259,6 +354,7 @@ export function buildUnifiedDeviceHealth(
       historicalEvents: li.historicalCount,
       source: 'live',
     });
+  }
   }
 
   // 3. Overlay any active simulated alerts

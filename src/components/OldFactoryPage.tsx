@@ -16,6 +16,8 @@ import {
   Calendar,
   Wrench,
   FileSpreadsheet,
+  AlertTriangle,
+  Ban,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -288,6 +290,47 @@ export const OldFactoryPage: React.FC = () => {
               DC: 27.42–27.47 V
             </span>
           </div>
+        </div>
+      </section>
+
+      {/* Live Status Strip: อุปกรณ์ / Fire / Trouble / Disabled (matching KSP & KPPP standard) */}
+      <section className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div className="bg-white border-2 border-slate-400 rounded-xl p-3.5 shadow-xs flex items-center justify-between">
+          <div>
+            <div className="text-[11px] font-bold text-slate-600">อุปกรณ์ทั้งหมด</div>
+            <div className="text-2xl font-bold font-mono-num text-slate-900 mt-0.5">{totals.total}</div>
+            <div className="text-[10px] text-slate-500">
+              Smoke {totals.smoke} • Manual {totals.manual} • Bell/Strobe {totals.bellStrobe}
+            </div>
+          </div>
+          <Cpu className="w-5 h-5 text-slate-500 shrink-0" />
+        </div>
+
+        <div className="bg-white border-2 border-slate-300 rounded-xl p-3.5 shadow-xs flex items-center justify-between">
+          <div>
+            <div className="text-[11px] font-bold text-red-700">Fire Alarm</div>
+            <div className="text-2xl font-bold font-mono-num text-slate-900 mt-0.5">0</div>
+            <div className="text-[10px] text-emerald-700 font-medium">ปกติ (ไม่มีเหตุ)</div>
+          </div>
+          <Flame className="w-5 h-5 text-red-500 shrink-0" />
+        </div>
+
+        <div className="bg-white border-2 border-amber-400 rounded-xl p-3.5 shadow-xs flex items-center justify-between">
+          <div>
+            <div className="text-[11px] font-bold text-amber-900">Trouble</div>
+            <div className="text-2xl font-bold font-mono-num text-amber-900 mt-0.5">{totals.fail}</div>
+            <div className="text-[10px] text-emerald-700 font-medium">ปกติ (ไม่พบจุดขัดข้อง)</div>
+          </div>
+          <AlertTriangle className="w-5 h-5 text-amber-500 shrink-0" />
+        </div>
+
+        <div className="bg-white border-2 border-blue-400 rounded-xl p-3.5 shadow-xs flex items-center justify-between">
+          <div>
+            <div className="text-[11px] font-bold text-blue-900">Disabled</div>
+            <div className="text-2xl font-bold font-mono-num text-blue-900 mt-0.5">0</div>
+            <div className="text-[10px] text-emerald-700 font-medium">เปิดใช้งานครบทุกโซน</div>
+          </div>
+          <Ban className="w-5 h-5 text-blue-500 shrink-0" />
         </div>
       </section>
 
