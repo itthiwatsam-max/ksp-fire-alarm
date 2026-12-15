@@ -191,22 +191,22 @@ export const DeviceHealthPage: React.FC<DeviceHealthPageProps> = ({
       {/* Top Executive KPI Cards */}
       <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         {/* Total Devices */}
-        <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500">
-              อุปกรณ์ทั้งหมดในระบบ ({includePanel ? 'รวมตู้/ลูป' : 'ภาคสนาม'})
+        <div className="bg-white border-2 border-slate-400 rounded-xl p-4 shadow-sm">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-bold text-slate-600">
+              อุปกรณ์ทั้งหมด ({includePanel ? 'รวมตู้/ลูป' : 'ภาคสนาม'})
             </span>
-            <Cpu className="w-4 h-4 text-slate-500" />
+            <Cpu className="w-4 h-4 text-slate-600 shrink-0" />
           </div>
-          <div className="mt-2 flex items-baseline gap-2">
+          <div className="mt-1.5 flex items-baseline gap-1.5">
             <span className="text-3xl font-bold font-mono-num text-slate-900">
               {catalog.totals.total.toLocaleString()}
             </span>
-            <span className="text-xs text-slate-500 font-medium">จุดอุปกรณ์</span>
+            <span className="text-[11px] text-slate-500 font-medium">จุด</span>
           </div>
-          <div className="mt-3 flex items-center justify-between text-[11px] text-slate-500">
-            <span>ครอบคลุม {catalog.categories.length} ประเภทหลัก</span>
-            <label className="inline-flex items-center gap-1.5 font-semibold text-slate-700 cursor-pointer select-none">
+          <div className="mt-2.5 flex items-center justify-between text-[10px] text-slate-500">
+            <span>{catalog.categories.length} ประเภทหลัก</span>
+            <label className="inline-flex items-center gap-1 font-semibold text-slate-700 cursor-pointer select-none">
               <input
                 type="checkbox"
                 checked={includePanel}
@@ -223,19 +223,19 @@ export const DeviceHealthPage: React.FC<DeviceHealthPageProps> = ({
         </div>
 
         {/* Normal / Operational */}
-        <div className="bg-white border border-emerald-200 rounded-xl p-4 shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-emerald-900">สถานะปกติ (พร้อมใช้งาน)</span>
-            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+        <div className="bg-white border-2 border-emerald-500 rounded-xl p-4 shadow-sm">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-bold text-emerald-800">สถานะปกติ (พร้อมใช้)</span>
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
           </div>
-          <div className="mt-2 flex items-baseline justify-between">
-            <div className="flex items-baseline gap-2">
+          <div className="mt-1.5 flex items-baseline justify-between gap-2">
+            <div className="flex items-baseline gap-1.5">
               <span className="text-3xl font-bold font-mono-num text-emerald-700">
                 {catalog.totals.normal.toLocaleString()}
               </span>
-              <span className="text-xs text-emerald-700/80 font-medium">จุด</span>
+              <span className="text-[11px] text-emerald-700/80 font-medium">จุด</span>
             </div>
-            <span className="text-lg font-bold font-mono-num text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-lg">
+            <span className="text-base font-bold font-mono-num text-emerald-800 bg-emerald-100 border border-emerald-400 px-2 py-0.5 rounded-lg">
               {catalog.totals.normalPct}%
             </span>
           </div>
@@ -248,56 +248,55 @@ export const DeviceHealthPage: React.FC<DeviceHealthPageProps> = ({
         </div>
 
         {/* Faulty / Not Ready (Trouble + Disabled) */}
-        <div className="bg-white border border-amber-300 rounded-xl p-4 shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-amber-950">ชำรุด / ปิดใช้งาน (ไม่พร้อมใช้)</span>
-            <AlertTriangle className="w-4 h-4 text-amber-600" />
+        <div className="bg-white border-2 border-amber-500 rounded-xl p-4 shadow-sm">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-bold text-amber-900">ชำรุด / ปิดใช้งาน</span>
+            <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
           </div>
-          <div className="mt-2 flex items-baseline justify-between">
-            <div className="flex items-baseline gap-2">
+          <div className="mt-1.5 flex items-baseline justify-between gap-2">
+            <div className="flex items-baseline gap-1.5">
               <span className="text-3xl font-bold font-mono-num text-amber-800">
                 {catalog.totals.faulty.toLocaleString()}
               </span>
-              <span className="text-xs text-amber-800/80 font-medium">จุด</span>
+              <span className="text-[11px] text-amber-800/80 font-medium">จุด</span>
             </div>
-            <span className="text-lg font-bold font-mono-num text-amber-900 bg-amber-50 border border-amber-300 px-2 py-0.5 rounded-lg">
+            <span className="text-base font-bold font-mono-num text-amber-950 bg-amber-100 border border-amber-400 px-2 py-0.5 rounded-lg">
               {catalog.totals.faultyPct}%
             </span>
           </div>
-          <div className="mt-2.5 flex items-center gap-2 text-[11px] font-mono-num">
-            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 font-bold">
-              <AlertTriangle className="w-3 h-3" /> Trouble: {catalog.totals.trouble}
+          <div className="mt-2.5 flex items-center gap-1.5 text-[10px] font-mono-num">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-100 border border-amber-300 text-amber-900 font-bold whitespace-nowrap">
+              <AlertTriangle className="w-3 h-3 shrink-0" /> Trouble {catalog.totals.trouble}
             </span>
-            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-blue-100 text-blue-900 font-bold">
-              <Ban className="w-3 h-3" /> Disabled: {catalog.totals.disabled}
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-100 border border-blue-300 text-blue-900 font-bold whitespace-nowrap">
+              <Ban className="w-3 h-3 shrink-0" /> Disabled {catalog.totals.disabled}
             </span>
           </div>
         </div>
 
         {/* Highest Fault Rate Category */}
-        <div className="bg-white border border-red-200 rounded-xl p-4 shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-red-900">ประเภทที่ชำรุดสัดส่วนสูงสุด</span>
-            <ShieldAlert className="w-4 h-4 text-red-600" />
+        <div className="bg-white border-2 border-red-500 rounded-xl p-4 shadow-sm">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-bold text-red-800">ชำรุดสัดส่วนสูงสุด</span>
+            <ShieldAlert className="w-4 h-4 text-red-600 shrink-0" />
           </div>
           {worstCategory ? (
             <>
-              <div className="mt-2 flex items-baseline justify-between gap-2">
-                <span className="text-lg font-bold text-slate-900 truncate">
+              <div className="mt-1.5 flex items-baseline justify-between gap-2">
+                <span className="text-base font-bold text-slate-900 leading-tight">
                   {worstCategory.meta.nameEn}
                 </span>
-                <span className="text-lg font-bold font-mono-num text-red-700 bg-red-50 border border-red-200 px-2 py-0.5 rounded-lg shrink-0">
+                <span className="text-base font-bold font-mono-num text-red-800 bg-red-100 border border-red-400 px-2 py-0.5 rounded-lg shrink-0">
                   {worstCategory.faultyPct}%
                 </span>
               </div>
-              <div className="mt-1 text-[11px] text-slate-500">
+              <div className="mt-2 text-[10px] text-slate-500 leading-snug">
                 {worstCategory.meta.nameTh} • ชำรุด/ปิด{' '}
-                <strong className="font-mono-num text-red-700">{worstCategory.faulty}</strong> จาก{' '}
-                <strong className="font-mono-num text-slate-800">{worstCategory.total}</strong> จุด
+                <strong className="font-mono-num text-red-700">{worstCategory.faulty}</strong>/{worstCategory.total} จุด
               </div>
             </>
           ) : (
-            <div className="mt-3 text-xs text-slate-500">อุปกรณ์ทั้งหมดปกติ 100%</div>
+            <div className="mt-3 text-[11px] text-slate-500">อุปกรณ์ทั้งหมดปกติ 100%</div>
           )}
         </div>
       </section>
@@ -307,10 +306,10 @@ export const DeviceHealthPage: React.FC<DeviceHealthPageProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-sm font-bold text-slate-900">
-              สรุปสถานะแยกตามประเภทอุปกรณ์ (คลิกที่การ์ดเพื่อกรองตารางด้านล่าง)
+              สรุปสถานะแยกตามประเภทอุปกรณ์
             </h2>
-            <p className="text-xs text-slate-500">
-              เปรียบเทียบจำนวนทั้งหมด • ปกติ (%) • ชำรุด/ปิดใช้งาน (%) อ้างอิงรายงานล่าสุด {liveReport.reportDateLabel}
+            <p className="text-[11px] text-slate-500">
+              คลิกการ์ดเพื่อกรองตารางด้านล่าง • ข้อมูล ณ {liveReport.reportDateLabel}
             </p>
           </div>
           {selectedCategory !== 'ALL' && (
@@ -333,6 +332,14 @@ export const DeviceHealthPage: React.FC<DeviceHealthPageProps> = ({
             const disabledPct = cat.total > 0 ? (cat.disabled / cat.total) * 100 : 0;
             const firePct = cat.total > 0 ? (cat.fire / cat.total) * 100 : 0;
 
+            const cardBorder = isSelected
+              ? 'border-2 border-blue-600 ring-2 ring-blue-500/25 bg-blue-50/20'
+              : cat.faultyPct >= 20
+              ? 'border-2 border-red-400/90 hover:border-red-500'
+              : cat.faulty > 0
+              ? 'border-2 border-amber-400/90 hover:border-amber-500'
+              : 'border-2 border-emerald-400/90 hover:border-emerald-500';
+
             return (
               <button
                 key={cat.meta.key}
@@ -340,35 +347,31 @@ export const DeviceHealthPage: React.FC<DeviceHealthPageProps> = ({
                   setSelectedCategory(isSelected ? 'ALL' : cat.meta.key);
                   setPage(1);
                 }}
-                className={`text-left bg-white rounded-xl p-4 border transition shadow-xs hover:shadow-sm ${
-                  isSelected
-                    ? 'border-blue-600 ring-2 ring-blue-500/20 bg-blue-50/20'
-                    : 'border-slate-200 hover:border-slate-300'
-                }`}
+                className={`text-left bg-white rounded-xl p-3.5 transition shadow-sm hover:shadow-md ${cardBorder}`}
               >
                 {/* Header */}
-                <div className="flex items-start justify-between gap-2 mb-3">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="w-9 h-9 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0">
+                <div className="flex items-start justify-between gap-2 mb-2.5">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <div className="w-8 h-8 rounded-lg bg-slate-100 border border-slate-300 flex items-center justify-center shrink-0">
                       {CATEGORY_ICON[cat.meta.key]}
                     </div>
                     <div className="min-w-0">
-                      <div className="text-sm font-bold text-slate-900 truncate">
+                      <div className="text-xs font-bold text-slate-900 truncate">
                         {cat.meta.nameEn}
                       </div>
-                      <div className="text-[11px] text-slate-500 truncate">{cat.meta.nameTh}</div>
+                      <div className="text-[10px] text-slate-500 truncate">{cat.meta.nameTh}</div>
                     </div>
                   </div>
                   <div className="text-right shrink-0">
-                    <div className="text-lg font-bold font-mono-num text-slate-900">
+                    <div className="text-lg font-bold font-mono-num text-slate-900 leading-none">
                       {cat.total}
                     </div>
-                    <div className="text-[10px] text-slate-400">ทั้งหมด</div>
+                    <div className="text-[9px] text-slate-400 mt-0.5">ทั้งหมด</div>
                   </div>
                 </div>
 
                 {/* Health Stacked Progress Bar */}
-                <div className="h-2.5 bg-slate-100 rounded-full overflow-hidden flex mb-3">
+                <div className="h-2 bg-slate-100 rounded-full overflow-hidden flex mb-2.5">
                   {cat.normal > 0 && (
                     <div
                       className="h-full bg-emerald-500"
@@ -401,27 +404,27 @@ export const DeviceHealthPage: React.FC<DeviceHealthPageProps> = ({
 
                 {/* Metrics Row: Normal vs Faulty + Percentages */}
                 <div className="grid grid-cols-2 gap-2 text-xs">
-                  <div className="p-2 rounded-lg bg-emerald-50/70 border border-emerald-200/70">
-                    <div className="text-[10px] font-semibold text-emerald-800">ปกติ (Normal)</div>
+                  <div className="px-2.5 py-1.5 rounded-lg bg-emerald-50 border border-emerald-300">
+                    <div className="text-[9px] font-semibold text-emerald-800">ปกติ</div>
                     <div className="mt-0.5 flex items-baseline justify-between font-mono-num">
                       <span className="font-bold text-emerald-900 text-sm">{cat.normal}</span>
-                      <span className="font-bold text-emerald-700 text-xs">{cat.normalPct}%</span>
+                      <span className="font-bold text-emerald-700 text-[11px]">{cat.normalPct}%</span>
                     </div>
                   </div>
 
                   <div
-                    className={`p-2 rounded-lg border ${
+                    className={`px-2.5 py-1.5 rounded-lg border ${
                       cat.faulty > 0
-                        ? 'bg-amber-50/80 border-amber-200'
+                        ? 'bg-amber-50 border-amber-300'
                         : 'bg-slate-50 border-slate-200'
                     }`}
                   >
                     <div
-                      className={`text-[10px] font-semibold ${
+                      className={`text-[9px] font-semibold ${
                         cat.faulty > 0 ? 'text-amber-900' : 'text-slate-500'
                       }`}
                     >
-                      ชำรุด / ปิดใช้งาน
+                      ชำรุด / ปิด
                     </div>
                     <div className="mt-0.5 flex items-baseline justify-between font-mono-num">
                       <span
@@ -432,7 +435,7 @@ export const DeviceHealthPage: React.FC<DeviceHealthPageProps> = ({
                         {cat.faulty}
                       </span>
                       <span
-                        className={`font-bold text-xs ${
+                        className={`font-bold text-[11px] ${
                           cat.faultyPct >= 20
                             ? 'text-red-700'
                             : cat.faulty > 0
@@ -448,7 +451,7 @@ export const DeviceHealthPage: React.FC<DeviceHealthPageProps> = ({
 
                 {/* Sub-breakdown: Trouble vs Disabled */}
                 {cat.faulty > 0 && (
-                  <div className="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] font-mono-num text-slate-500">
+                  <div className="mt-2 pt-1.5 border-t border-slate-100 flex items-center justify-between text-[10px] font-mono-num text-slate-500">
                     <span>
                       Trouble:{' '}
                       <strong className={cat.trouble > 0 ? 'text-amber-700' : 'text-slate-400'}>

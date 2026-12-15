@@ -269,101 +269,101 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
           {/* Fire */}
           <button
             onClick={() => onNavigateEvents('live', 'Fire')}
-            className={`text-left p-3.5 rounded-xl border transition ${
+            className={`text-left p-3.5 rounded-xl border-2 transition shadow-xs ${
               liveFire > 0
-                ? 'bg-red-50 border-red-300 ring-2 ring-red-200'
-                : 'bg-slate-50/70 border-slate-200 hover:border-slate-300'
+                ? 'bg-red-50 border-red-500 ring-2 ring-red-200'
+                : 'bg-white border-slate-300 hover:border-slate-400'
             }`}
           >
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-semibold text-slate-600">Fire Alarm</span>
+            <div className="flex items-center justify-between mb-1.5">
+              <span className="text-[11px] font-bold text-slate-700">Fire Alarm</span>
               <Flame className={`w-4 h-4 ${liveFire > 0 ? 'text-red-600' : 'text-slate-400'}`} />
             </div>
             <div
               className={`text-2xl font-bold font-mono-num ${
-                liveFire > 0 ? 'text-red-700' : 'text-slate-800'
+                liveFire > 0 ? 'text-red-700' : 'text-slate-900'
               }`}
             >
               {liveFire}
             </div>
-            <div className="text-[11px] text-slate-500 mt-0.5">
-              {liveFire > 0 ? 'แจ้งเหตุเพลิงไหม้!' : 'ปกติ (ไม่มีเหตุ)'}
+            <div className="text-[10px] text-slate-500 mt-0.5">
+              {liveFire > 0 ? 'แจ้งเหตุเพลิงไหม้!' : 'ปกติ'}
             </div>
           </button>
 
           {/* Supervisory */}
           <button
             onClick={() => onNavigateEvents('live', 'Supervisory')}
-            className={`text-left p-3.5 rounded-xl border transition ${
+            className={`text-left p-3.5 rounded-xl border-2 transition shadow-xs ${
               liveSupervisory > 0
-                ? 'bg-orange-50 border-orange-300'
-                : 'bg-slate-50/70 border-slate-200 hover:border-slate-300'
+                ? 'bg-orange-50 border-orange-500'
+                : 'bg-white border-slate-300 hover:border-slate-400'
             }`}
           >
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-semibold text-slate-600">Supervisory</span>
+            <div className="flex items-center justify-between mb-1.5">
+              <span className="text-[11px] font-bold text-slate-700">Supervisory</span>
               <ShieldAlert
                 className={`w-4 h-4 ${liveSupervisory > 0 ? 'text-orange-600' : 'text-slate-400'}`}
               />
             </div>
-            <div className="text-2xl font-bold font-mono-num text-slate-800">{liveSupervisory}</div>
-            <div className="text-[11px] text-slate-500 mt-0.5">ระบบประกอบปกติ</div>
+            <div className="text-2xl font-bold font-mono-num text-slate-900">{liveSupervisory}</div>
+            <div className="text-[10px] text-slate-500 mt-0.5">ปกติ</div>
           </button>
 
           {/* Trouble */}
           <button
             onClick={() => onNavigateEvents('live', 'Trouble')}
-            className="text-left p-3.5 rounded-xl border bg-amber-50 border-amber-300 hover:bg-amber-100/70 transition"
+            className="text-left p-3.5 rounded-xl border-2 bg-amber-50/90 border-amber-500 hover:bg-amber-100/80 transition shadow-xs"
           >
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-bold text-amber-900">Trouble (ขัดข้อง)</span>
+            <div className="flex items-center justify-between mb-1.5">
+              <span className="text-[11px] font-bold text-amber-950">Trouble</span>
               <AlertTriangle className="w-4 h-4 text-amber-600" />
             </div>
-            <div className="text-2xl font-bold font-mono-num text-amber-800">{liveTrouble}</div>
-            <div className="text-[11px] text-amber-800/80 mt-0.5 font-medium">
-              ต้องตรวจสอบเร่งด่วน
+            <div className="text-2xl font-bold font-mono-num text-amber-900">{liveTrouble}</div>
+            <div className="text-[10px] text-amber-900/80 mt-0.5 font-medium">
+              ต้องตรวจสอบด่วน
             </div>
           </button>
 
           {/* Disabled */}
           <button
             onClick={() => onNavigateEvents('live', 'Disabled')}
-            className="text-left p-3.5 rounded-xl border bg-blue-50 border-blue-200 hover:bg-blue-100/60 transition"
+            className="text-left p-3.5 rounded-xl border-2 bg-blue-50/90 border-blue-500 hover:bg-blue-100/70 transition shadow-xs"
           >
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-bold text-blue-900">Disabled (ปิดจุด)</span>
+            <div className="flex items-center justify-between mb-1.5">
+              <span className="text-[11px] font-bold text-blue-950">Disabled</span>
               <Ban className="w-4 h-4 text-blue-600" />
             </div>
-            <div className="text-2xl font-bold font-mono-num text-blue-800">{liveDisabled}</div>
-            <div className="text-[11px] text-blue-800/80 mt-0.5 font-medium truncate">
+            <div className="text-2xl font-bold font-mono-num text-blue-900">{liveDisabled}</div>
+            <div className="text-[10px] text-blue-800/85 mt-0.5 font-medium truncate">
               {liveByBuilding[0]
-                ? `${liveByBuilding[0].building} สูงสุด (${liveByBuilding[0].disabled} จุด)`
-                : 'ไม่มีจุดที่ปิดใช้งาน'}
+                ? `${liveByBuilding[0].building} (${liveByBuilding[0].disabled})`
+                : 'ปิดใช้งาน'}
             </div>
           </button>
 
           {/* Advise */}
-          <div className="p-3.5 rounded-xl border bg-purple-50/60 border-purple-200">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-semibold text-purple-900">Advise</span>
+          <div className="p-3.5 rounded-xl border-2 bg-purple-50/80 border-purple-400 shadow-xs">
+            <div className="flex items-center justify-between mb-1.5">
+              <span className="text-[11px] font-bold text-purple-950">Advise</span>
               <Info className="w-4 h-4 text-purple-600" />
             </div>
-            <div className="text-2xl font-bold font-mono-num text-purple-800">
+            <div className="text-2xl font-bold font-mono-num text-purple-900">
               {liveReport.workstationCounters.advise}
             </div>
-            <div className="text-[11px] text-purple-700/80 mt-0.5">แจ้งเตือนทั่วไป (WS)</div>
+            <div className="text-[10px] text-purple-800/80 mt-0.5">แจ้งเตือนทั่วไป</div>
           </div>
 
           {/* Background */}
-          <div className="p-3.5 rounded-xl border bg-slate-50 border-slate-200">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-semibold text-slate-600">Background</span>
+          <div className="p-3.5 rounded-xl border-2 bg-white border-slate-400 shadow-xs">
+            <div className="flex items-center justify-between mb-1.5">
+              <span className="text-[11px] font-bold text-slate-700">Background</span>
               <Layers className="w-4 h-4 text-slate-500" />
             </div>
-            <div className="text-2xl font-bold font-mono-num text-slate-800">
+            <div className="text-2xl font-bold font-mono-num text-slate-900">
               {liveReport.workstationCounters.background}
             </div>
-            <div className="text-[11px] text-slate-500 mt-0.5">Active Zones / Outputs</div>
+            <div className="text-[10px] text-slate-500 mt-0.5">Active Zones</div>
           </div>
         </div>
 

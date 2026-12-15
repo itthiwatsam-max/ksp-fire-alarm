@@ -295,24 +295,24 @@ export default function App() {
   };
 
   const renderSidebarContent = (collapsed: boolean) => (
-    <div className="flex flex-col h-full bg-white border-r border-slate-200 select-none">
+    <div className="flex flex-col h-full bg-slate-900 text-slate-100 border-r border-slate-800 select-none shadow-lg">
       {/* Brand Header */}
       <div
-        className={`h-15 border-b border-slate-200 flex items-center shrink-0 ${
+        className={`h-15 border-b border-slate-800 bg-slate-950/60 flex items-center shrink-0 ${
           collapsed ? 'justify-center px-2' : 'justify-between px-4'
         }`}
       >
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-9 h-9 rounded-xl bg-red-600 flex items-center justify-center shadow-xs shrink-0">
+          <div className="w-9 h-9 rounded-xl bg-red-600 flex items-center justify-center shadow-md shadow-red-950/50 shrink-0">
             <Flame className="w-5 h-5 text-white" />
           </div>
           {!collapsed && (
             <div className="min-w-0">
-              <div className="text-sm font-bold text-slate-900 tracking-tight truncate">
+              <div className="text-sm font-bold text-white tracking-tight truncate">
                 KSP Fire Alarm
               </div>
-              <div className="text-[10px] font-semibold text-slate-500 flex items-center gap-1 truncate">
-                <ShieldCheck className="w-3 h-3 text-emerald-600 shrink-0" />
+              <div className="text-[10px] font-semibold text-slate-300 flex items-center gap-1 truncate">
+                <ShieldCheck className="w-3 h-3 text-emerald-400 shrink-0" />
                 Notifier ONYXWorks
               </div>
             </div>
@@ -321,7 +321,7 @@ export default function App() {
         {!collapsed && (
           <button
             onClick={() => setMobileMenuOpen(false)}
-            className="lg:hidden p-1.5 rounded-lg text-slate-500 hover:bg-slate-100"
+            className="lg:hidden p-1.5 rounded-lg text-slate-300 hover:bg-slate-800"
             aria-label="ปิดเมนู"
           >
             <X className="w-4 h-4" />
@@ -330,7 +330,7 @@ export default function App() {
       </div>
 
       {/* Primary Left Navigation */}
-      <div className="p-3 space-y-1">
+      <div className="p-3 space-y-1.5">
         {!collapsed && (
           <div className="px-2.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
             เมนูหลัก (Navigation)
@@ -350,8 +350,8 @@ export default function App() {
                 collapsed ? 'justify-center p-2.5' : 'justify-between px-3 py-2.5'
               } ${
                 isActive
-                  ? 'bg-blue-600 text-white shadow-xs'
-                  : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
+                  ? 'bg-blue-600 text-white shadow-md shadow-blue-950/50 ring-1 ring-blue-400/50'
+                  : 'text-slate-200 hover:bg-slate-800 hover:text-white'
               }`}
             >
               <span className="flex items-center gap-2.5 min-w-0">
@@ -362,8 +362,8 @@ export default function App() {
                 <span
                   className={`font-mono-num text-[10px] font-bold px-1.5 py-0.5 rounded-md ${
                     isActive
-                      ? 'bg-white/20 text-white'
-                      : 'bg-slate-100 text-slate-600 border border-slate-200'
+                      ? 'bg-white/25 text-white'
+                      : 'bg-slate-800 text-slate-200 border border-slate-700'
                   }`}
                 >
                   {item.badge}
@@ -375,7 +375,7 @@ export default function App() {
       </div>
 
       {/* ONYXWorks Live Status Rail inside Left Sidebar */}
-      <div className="px-3 pt-2 pb-3 border-t border-slate-100 space-y-1.5 flex-1 overflow-y-auto">
+      <div className="px-3 pt-3 pb-3 border-t border-slate-800 space-y-2 flex-1 overflow-y-auto">
         {!collapsed && (
           <div className="px-2.5 pb-0.5 flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-400">
             <span>สถานะระบบ ({liveReport.reportDateLabel})</span>
@@ -390,8 +390,8 @@ export default function App() {
             collapsed ? 'flex-col py-2 px-1 gap-0.5' : 'justify-between px-3 py-2'
           } ${
             totalLiveFire > 0
-              ? 'bg-red-600 text-white border-red-700 font-bold animate-alarm-pulse'
-              : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+              ? 'bg-red-600 text-white border-red-400 font-bold animate-alarm-pulse'
+              : 'bg-slate-800/90 text-slate-200 border-slate-700 hover:bg-slate-800'
           }`}
         >
           <span className="flex items-center gap-2">
@@ -405,15 +405,15 @@ export default function App() {
         <button
           onClick={() => handleNavigateEvents('live', 'Trouble')}
           title="Trouble (ขัดข้อง)"
-          className={`w-full flex items-center rounded-lg border text-xs bg-amber-50 hover:bg-amber-100/80 border-amber-300 text-amber-900 transition ${
+          className={`w-full flex items-center rounded-lg border text-xs bg-amber-500/20 hover:bg-amber-500/30 border-amber-400/75 text-amber-200 transition ${
             collapsed ? 'flex-col py-2 px-1 gap-0.5' : 'justify-between px-3 py-2'
           }`}
         >
           <span className="flex items-center gap-2">
-            <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
-            {!collapsed && <span className="font-bold">Trouble</span>}
+            <AlertTriangle className="w-3.5 h-3.5 text-amber-400" />
+            {!collapsed && <span className="font-bold text-amber-100">Trouble</span>}
           </span>
-          <span className="font-mono-num font-bold px-1.5 py-0.5 rounded bg-amber-400/70 text-amber-950 text-[11px]">
+          <span className="font-mono-num font-bold px-1.5 py-0.5 rounded bg-amber-400 text-slate-950 text-[11px]">
             {totalLiveTrouble}
           </span>
         </button>
@@ -422,15 +422,15 @@ export default function App() {
         <button
           onClick={() => handleNavigateEvents('live', 'Disabled')}
           title="Disabled (ปิดใช้งาน)"
-          className={`w-full flex items-center rounded-lg border text-xs bg-blue-50 hover:bg-blue-100/70 border-blue-200 text-blue-900 transition ${
+          className={`w-full flex items-center rounded-lg border text-xs bg-blue-500/20 hover:bg-blue-500/30 border-blue-400/75 text-blue-200 transition ${
             collapsed ? 'flex-col py-2 px-1 gap-0.5' : 'justify-between px-3 py-2'
           }`}
         >
           <span className="flex items-center gap-2">
-            <Ban className="w-3.5 h-3.5 text-blue-600" />
-            {!collapsed && <span className="font-bold">Disabled</span>}
+            <Ban className="w-3.5 h-3.5 text-blue-400" />
+            {!collapsed && <span className="font-bold text-blue-100">Disabled</span>}
           </span>
-          <span className="font-mono-num font-bold px-1.5 py-0.5 rounded bg-blue-600 text-white text-[11px]">
+          <span className="font-mono-num font-bold px-1.5 py-0.5 rounded bg-blue-500 text-white text-[11px]">
             {totalLiveDisabled}
           </span>
         </button>
@@ -438,29 +438,29 @@ export default function App() {
         {/* Advise */}
         <div
           title="Advise (WS)"
-          className={`w-full flex items-center rounded-lg border text-xs bg-purple-50/70 border-purple-200 text-purple-900 ${
+          className={`w-full flex items-center rounded-lg border text-xs bg-purple-500/20 border-purple-400/70 text-purple-200 ${
             collapsed ? 'flex-col py-2 px-1 gap-0.5' : 'justify-between px-3 py-2'
           }`}
         >
           <span className="flex items-center gap-2">
-            <Info className="w-3.5 h-3.5 text-purple-600" />
-            {!collapsed && <span className="font-semibold">Advise</span>}
+            <Info className="w-3.5 h-3.5 text-purple-300" />
+            {!collapsed && <span className="font-semibold text-purple-100">Advise</span>}
           </span>
-          <span className="font-mono-num font-bold text-[11px]">
+          <span className="font-mono-num font-bold px-1.5 py-0.5 rounded bg-purple-500/50 text-white text-[11px]">
             {liveReport.workstationCounters.advise}
           </span>
         </div>
       </div>
 
       {/* Bottom Utility Actions */}
-      <div className="p-3 border-t border-slate-200 space-y-2 shrink-0 bg-slate-50/60">
+      <div className="p-3 border-t border-slate-800 space-y-2 shrink-0 bg-slate-950/70">
         <button
           onClick={() => {
             setImportOpen(true);
             setMobileMenuOpen(false);
           }}
           title="อัปเดตข้อมูล (รูปถ่าย/PDF/CSV)"
-          className={`w-full inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-xs transition ${
+          className={`w-full inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold shadow-md shadow-blue-950/50 transition ${
             collapsed ? 'p-2.5' : 'px-3 py-2.5'
           }`}
         >
@@ -471,13 +471,13 @@ export default function App() {
         <div className={`flex items-center gap-1.5 ${collapsed ? 'flex-col' : ''}`}>
           <button
             onClick={() => setSoundEnabled((s) => !s)}
-            className={`flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-[11px] font-semibold text-slate-700 transition ${
+            className={`flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold text-slate-200 transition ${
               collapsed ? 'w-full' : ''
             }`}
             title={soundEnabled ? 'เสียงแจ้งเตือน: เปิด' : 'เสียงแจ้งเตือน: ปิด'}
           >
             {soundEnabled ? (
-              <Volume2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+              <Volume2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
             ) : (
               <VolumeX className="w-3.5 h-3.5 text-slate-400 shrink-0" />
             )}
@@ -486,7 +486,7 @@ export default function App() {
 
           <button
             onClick={() => setSidebarCollapsed((c) => !c)}
-            className="hidden lg:inline-flex items-center justify-center p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-600 transition"
+            className="hidden lg:inline-flex items-center justify-center p-1.5 rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-200 transition"
             title={collapsed ? 'ขยายแถบเมนูซ้าย' : 'ย่อแถบเมนูซ้าย'}
           >
             {collapsed ? (
