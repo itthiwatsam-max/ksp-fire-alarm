@@ -35,11 +35,13 @@ import {
   getFloorConfig,
   normalizeBuildingName,
 } from '../data/floorplanMap';
+import { getPlantFromBuilding, type PlantFilter } from '../data/plantConfig';
 import { StatusBadge } from './StatusBadge';
 
 interface FloorplanPageProps {
   devices: DeviceRecord[];
   liveReport: LiveReportData;
+  plantFilter: PlantFilter;
   selectedScreen: string;
   onSelectScreen: (screen: string) => void;
   simAlerts: SimAlert[];
@@ -74,6 +76,7 @@ interface FloorPinItem {
 export const FloorplanPage: React.FC<FloorplanPageProps> = ({
   devices,
   liveReport,
+  plantFilter,
   selectedScreen,
   onSelectScreen,
   simAlerts,
@@ -127,18 +130,32 @@ export const FloorplanPage: React.FC<FloorplanPageProps> = ({
     }
   };
 
-  // Group FLOOR_SCREENS by building
+  // Filter FLOOR_SCREENS by active plantFilter (ALL / KSP / KPPP)
+  const plantScreens = useMemo(() => {
+    if (plantFilter === 'ALL') return FLOOR_SCREENS;
+    return FLOOR_SCREENS.filter((f) => getPlantFromBuilding(f.building) === plantFilter);
+  }, [plantFilter]);
+
+  // If user switches plant and current screen is not in that plant, jump to first screen in that plant
+  useEffect(() => {
+    if (plantScreens.length > 0 && !plantScreens.some((s) => s.screen === selectedScreen)) {
+      onSelectScreen(plantScreens[0].screen);
+    }
+  }, [plantScreens, selectedScreen, onSelectScreen]);
+
+  // Group plantScreens by building
   const buildingTree = useMemo(() => {
     const map = new Map<string, typeof FLOOR_SCREENS>();
-    for (const cfg of FLOOR_SCREENS) {
+    for (const cfg of plantScreens) {
       if (!map.has(cfg.building)) map.set(cfg.building, []);
       map.get(cfg.building)!.push(cfg);
     }
     return Array.from(map.entries()).map(([building, floors]) => ({
       building,
+      plant: getPlantFromBuilding(building),
       floors,
     }));
-  }, []);
+  }, [plantScreens]);
 
   // Compute live status counts per screen and per building
   const statusByScreen = useMemo(() => {
@@ -173,8 +190,12 @@ export const FloorplanPage: React.FC<FloorplanPageProps> = ({
   }, [liveReport, simAlerts]);
 
   const activeFloorConfig = useMemo(
-    () => getFloorConfig(selectedScreen) || FLOOR_SCREENS[0],
-    [selectedScreen]
+    () =>
+      plantScreens.find((f) => f.screen === selectedScreen) ||
+      getFloorConfig(selectedScreen) ||
+      plantScreens[0] ||
+      FLOOR_SCREENS[0],
+    [selectedScreen, plantScreens]
   );
 
   // Build pins for current floor (Sim Alerts + Live Report items + Historical devices on this floor)
@@ -334,10 +355,10 @@ export const FloorplanPage: React.FC<FloorplanPageProps> = ({
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-slate-800 uppercase tracking-wide flex items-center gap-1.5">
               <Building2 className="w-4 h-4 text-blue-600" />
-              ผังอาคาร KSP (Navigation)
+              ผังอาคาร {plantFilter === 'ALL' ? 'KSP / KPPP' : plantFilter}
             </span>
             <span className="text-[11px] font-mono-num text-slate-500">
-              {FLOOR_SCREENS.length} โซน
+              {plantScreens.length} โซน
             </span>
           </div>
 
@@ -651,7 +672,11 @@ export const FloorplanPage: React.FC<FloorplanPageProps> = ({
             {(viewMode === 'site' || viewMode === 'full') &&
               SITE_PLAN_HOTSPOTS.filter((h) =>
                 viewMode === 'site' ? h.mapType === 'site' : true
-              ).map((spot) => {
+              )
+                .filter((h) =>
+                  plantFilter === 'ALL' ? true : getPlantFromBuilding(h.building) === plantFilter
+                )
+                .map((spot) => {
                 const st = statusByBuilding.get(spot.building);
                 const hasFire = (st?.fire || 0) > 0;
                 const hasTrouble = (st?.trouble || 0) > 0;

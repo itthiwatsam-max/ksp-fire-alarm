@@ -11,6 +11,8 @@ import {
   CheckCircle2,
   Building2,
   TrendingUp,
+  Factory,
+  Zap,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -23,14 +25,25 @@ import {
   Legend,
   Cell,
 } from 'recharts';
-import type { AnalyticsData, LiveReportData, SimAlert } from '../types';
+import type { AnalyticsData, DeviceRecord, EventRecord, LiveReportData, SimAlert } from '../types';
 import { StatusBadge } from './StatusBadge';
 import { DateFilterBar, matchesDateFilter, type DateFilterValue } from './DateFilterBar';
+import {
+  PLANT_META,
+  matchesPlantFilter,
+  type PlantFilter,
+} from '../data/plantConfig';
+import { buildUnifiedDeviceHealth } from '../utils/deviceCatalog';
 
 interface OverviewPageProps {
   analytics: AnalyticsData;
   liveReport: LiveReportData;
+  allLiveReport: LiveReportData;
+  allDevices: DeviceRecord[];
+  filteredEvents: EventRecord[];
   simAlerts: SimAlert[];
+  plantFilter: PlantFilter;
+  onChangePlantFilter: (plant: PlantFilter) => void;
   onNavigateFloor: (screen: string) => void;
   onNavigateEvents: (tab: 'live' | 'history' | 'audit', statusFilter?: string) => void;
 }
@@ -40,11 +53,62 @@ const fmt = (n: number) => n.toLocaleString('en-US');
 export const OverviewPage: React.FC<OverviewPageProps> = ({
   analytics,
   liveReport,
+  allLiveReport,
+  allDevices,
+  filteredEvents,
   simAlerts,
+  plantFilter,
+  onChangePlantFilter,
   onNavigateFloor,
   onNavigateEvents,
 }) => {
   const [noisyScope, setNoisyScope] = useState<'all' | 'field'>('all');
+
+  // Head-to-head KSP vs KPPP comparison metrics (always calculated from full dataset)
+  const plantComparison = useMemo(() => {
+    const computePlant = (plant: 'KSP' | 'KPPP') => {
+      const pLiveItems = allLiveReport.items.filter((i) =>
+        matchesPlantFilter(plant, i.screen, i.building, i.nodeAddress)
+      );
+      const pDevices = allDevices.filter((d) =>
+        matchesPlantFilter(plant, d.screen, undefined, d.nodeAddress)
+      );
+      const pLiveReport: LiveReportData = {
+        ...allLiveReport,
+        items: pLiveItems,
+        totalActiveAcked: pLiveItems.length,
+      };
+      const health = buildUnifiedDeviceHealth(pDevices, pLiveReport, [], false);
+      const fire = pLiveItems.filter((i) => i.statusClass === 'Fire').length;
+      const trouble = pLiveItems.filter((i) => i.statusClass === 'Trouble').length;
+      const disabled = pLiveItems.filter((i) => i.statusClass === 'Disabled').length;
+      const buildingsCount = new Set(
+        pDevices
+          .map((d) => (d.screen || '').split('\\')[1])
+          .filter(Boolean)
+      ).size;
+
+      return {
+        plant,
+        meta: PLANT_META[plant],
+        fire,
+        trouble,
+        disabled,
+        activeTotal: pLiveItems.length,
+        buildingsCount,
+        totalDevices: health.totals.total,
+        normalDevices: health.totals.normal,
+        faultyDevices: health.totals.faulty,
+        normalPct: health.totals.normalPct,
+        faultyPct: health.totals.faultyPct,
+      };
+    };
+
+    return {
+      ksp: computePlant('KSP'),
+      kppp: computePlant('KPPP'),
+    };
+  }, [allLiveReport, allDevices]);
 
   const liveFire =
     liveReport.workstationCounters.fire +
@@ -112,14 +176,36 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
     day: 'ALL',
   });
 
+  const baseDailyTrend = useMemo(() => {
+    if (plantFilter === 'ALL') return analytics.dailyTrend;
+    const map = new Map<
+      string,
+      { date: string; total: number; fire: number; supervisory: number; trouble: number; disabled: number }
+    >();
+    for (const ev of filteredEvents) {
+      if (!ev.time) continue;
+      const date = ev.time.slice(0, 10);
+      if (!map.has(date)) {
+        map.set(date, { date, total: 0, fire: 0, supervisory: 0, trouble: 0, disabled: 0 });
+      }
+      const row = map.get(date)!;
+      row.total++;
+      if (ev.status === 'Fire') row.fire++;
+      else if (ev.status === 'Supervisory') row.supervisory++;
+      else if (ev.status === 'Trouble') row.trouble++;
+      else if (ev.status === 'Disabled') row.disabled++;
+    }
+    return Array.from(map.values()).sort((a, b) => a.date.localeCompare(b.date));
+  }, [plantFilter, analytics.dailyTrend, filteredEvents]);
+
   const availableYears = useMemo(() => {
-    const yrs = new Set(analytics.dailyTrend.map((d) => d.date.slice(0, 4)));
+    const yrs = new Set(baseDailyTrend.map((d) => d.date.slice(0, 4)));
     return Array.from(yrs).sort().reverse();
-  }, [analytics.dailyTrend]);
+  }, [baseDailyTrend]);
 
   const availableDays = useMemo(() => {
     const days = new Set(
-      analytics.dailyTrend
+      baseDailyTrend
         .filter((d) => {
           const [y, m] = d.date.split('-');
           if (dateFilter.year !== 'ALL' && y !== dateFilter.year) return false;
@@ -129,14 +215,14 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
         .map((d) => d.date.slice(8, 10))
     );
     return Array.from(days).sort();
-  }, [analytics.dailyTrend, dateFilter.year, dateFilter.month]);
+  }, [baseDailyTrend, dateFilter.year, dateFilter.month]);
 
   const filteredDaily = useMemo(() => {
-    return analytics.dailyTrend.filter((d) => {
+    return baseDailyTrend.filter((d) => {
       if (excludeSepStorm && d.date.startsWith('2022-09')) return false;
       return matchesDateFilter(d.date, dateFilter);
     });
-  }, [analytics.dailyTrend, dateFilter, excludeSepStorm]);
+  }, [baseDailyTrend, dateFilter, excludeSepStorm]);
 
   const filteredPeriodTotals = useMemo(() => {
     let total = 0;
@@ -215,24 +301,129 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
       : 'รายเดือน';
 
   const filteredNoisy = useMemo(() => {
+    const plantMatched = analytics.topNoisyDevices.filter((d) =>
+      matchesPlantFilter(plantFilter, d.screen, undefined, d.nodeAddress)
+    );
     if (noisyScope === 'field') {
-      return analytics.topNoisyDevices.filter((d) => d.screen && d.screen.trim() !== '').slice(0, 12);
+      return plantMatched.filter((d) => d.screen && d.screen.trim() !== '').slice(0, 12);
     }
-    return analytics.topNoisyDevices.slice(0, 12);
-  }, [analytics.topNoisyDevices, noisyScope]);
+    return plantMatched.slice(0, 12);
+  }, [analytics.topNoisyDevices, noisyScope, plantFilter]);
 
   const panelNodes = useMemo(
     () =>
-      analytics.nodeSummary.filter((n) =>
-        ['N001', 'N002', 'N003', 'N004', 'N005', 'N006', '192.168.15.70 NFN'].includes(n.nodeAddress)
-      ),
-    [analytics.nodeSummary]
+      analytics.nodeSummary.filter((n) => {
+        if (!['N001', 'N002', 'N003', 'N004', 'N005', 'N006', '192.168.15.70 NFN'].includes(n.nodeAddress)) {
+          return false;
+        }
+        if (plantFilter === 'KPPP') return ['N003', 'N004'].includes(n.nodeAddress);
+        if (plantFilter === 'KSP') return ['N001', 'N002', 'N005', 'N006', '192.168.15.70 NFN'].includes(n.nodeAddress);
+        return true;
+      }),
+    [analytics.nodeSummary, plantFilter]
   );
 
   const topCauses = useMemo(() => analytics.eventCauseSummary.slice(0, 10), [analytics]);
 
   return (
     <div className="space-y-6">
+      {/* SECTION 0: KSP vs KPPP SIDE-BY-SIDE COMPARISON */}
+      <section className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        {[plantComparison.ksp, plantComparison.kppp].map((p) => {
+          const isKsp = p.plant === 'KSP';
+          const isSelected = plantFilter === p.plant;
+          return (
+            <div
+              key={p.plant}
+              onClick={() => onChangePlantFilter(isSelected ? 'ALL' : p.plant)}
+              className={`cursor-pointer bg-white rounded-xl p-4 border-2 transition shadow-sm hover:shadow-md ${
+                isSelected
+                  ? isKsp
+                    ? 'border-blue-600 ring-2 ring-blue-500/20'
+                    : 'border-emerald-600 ring-2 ring-emerald-500/20'
+                  : isKsp
+                  ? 'border-blue-300 hover:border-blue-500'
+                  : 'border-emerald-300 hover:border-emerald-500'
+              }`}
+            >
+              <div className="flex items-start justify-between gap-3 mb-3">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div
+                    className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                      isKsp
+                        ? 'bg-blue-600 text-white'
+                        : 'bg-emerald-600 text-white'
+                    }`}
+                  >
+                    {isKsp ? <Factory className="w-5 h-5" /> : <Zap className="w-5 h-5" />}
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <h3 className="text-sm font-bold text-slate-900">{p.meta.labelTh}</h3>
+                      {isSelected && (
+                        <span
+                          className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                            isKsp ? 'bg-blue-600 text-white' : 'bg-emerald-600 text-white'
+                          }`}
+                        >
+                          กำลังกรองดู
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[10px] text-slate-500 truncate">{p.meta.subtitle}</p>
+                  </div>
+                </div>
+                <span className="text-[11px] font-semibold text-slate-500 shrink-0">
+                  {isSelected ? 'คลิกเพื่อดูรวม' : 'คลิกเพื่อกรอง →'}
+                </span>
+              </div>
+
+              {/* Readiness Bar */}
+              <div className="mb-3">
+                <div className="flex items-center justify-between text-[11px] mb-1">
+                  <span className="font-semibold text-slate-600">
+                    ความพร้อมอุปกรณ์ภาคสนาม ({p.normalDevices}/{p.totalDevices} จุด)
+                  </span>
+                  <span className="font-mono-num font-bold text-emerald-700">
+                    ปกติ {p.normalPct}% • ชำรุด/ปิด {p.faultyPct}%
+                  </span>
+                </div>
+                <div className="h-2 bg-slate-100 rounded-full overflow-hidden flex">
+                  <div
+                    className="h-full bg-emerald-500"
+                    style={{ width: `${p.normalPct}%` }}
+                  />
+                  <div
+                    className="h-full bg-amber-500"
+                    style={{ width: `${p.faultyPct}%` }}
+                  />
+                </div>
+              </div>
+
+              {/* 4 Mini Metrics */}
+              <div className="grid grid-cols-4 gap-2 text-center font-mono-num">
+                <div className="p-2 rounded-lg bg-slate-50 border border-slate-200">
+                  <div className="text-[9px] font-semibold text-slate-500">อุปกรณ์</div>
+                  <div className="text-sm font-bold text-slate-900">{p.totalDevices}</div>
+                </div>
+                <div className="p-2 rounded-lg bg-red-50/70 border border-red-200">
+                  <div className="text-[9px] font-semibold text-red-700">Fire</div>
+                  <div className="text-sm font-bold text-red-700">{p.fire}</div>
+                </div>
+                <div className="p-2 rounded-lg bg-amber-50 border border-amber-300">
+                  <div className="text-[9px] font-semibold text-amber-800">Trouble</div>
+                  <div className="text-sm font-bold text-amber-900">{p.trouble}</div>
+                </div>
+                <div className="p-2 rounded-lg bg-blue-50 border border-blue-300">
+                  <div className="text-[9px] font-semibold text-blue-800">Disabled</div>
+                  <div className="text-sm font-bold text-blue-900">{p.disabled}</div>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </section>
+
       {/* SECTION 1: LIVE WORKSTATION SNAPSHOT (12/12/2026) */}
       <section className="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
         <div className="px-5 py-3.5 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-3">
