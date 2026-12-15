@@ -37,6 +37,7 @@ import {
   type PlantFilter,
 } from '../data/plantConfig';
 import { buildUnifiedDeviceHealth } from '../utils/deviceCatalog';
+import { OLD_FACTORY_META, getOldFactoryTotals } from '../data/oldFactoryData';
 
 interface OverviewPageProps {
   analytics: AnalyticsData;
@@ -47,6 +48,7 @@ interface OverviewPageProps {
   simAlerts: SimAlert[];
   plantFilter: PlantFilter;
   onChangePlantFilter: (plant: PlantFilter) => void;
+  onOpenOldFactory: () => void;
   onNavigateFloor: (screen: string) => void;
   onNavigateEvents: (tab: 'live' | 'history' | 'audit', statusFilter?: string) => void;
 }
@@ -77,10 +79,12 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
   simAlerts,
   plantFilter,
   onChangePlantFilter,
+  onOpenOldFactory,
   onNavigateFloor,
   onNavigateEvents,
 }) => {
   const [noisyScope, setNoisyScope] = useState<'all' | 'field'>('all');
+  const oldFactoryTotals = useMemo(() => getOldFactoryTotals(), []);
 
   // Head-to-head KSP vs KPPP comparison metrics (always calculated from full dataset)
   const plantComparison = useMemo(() => {
@@ -352,8 +356,8 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* SECTION 0: KSP vs KPPP SIDE-BY-SIDE COMPARISON */}
-      <section className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      {/* SECTION 0: KSP vs KPPP vs KSP โรงงานเก่า SIDE-BY-SIDE COMPARISON */}
+      <section className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {[plantComparison.ksp, plantComparison.kppp].map((p) => {
           const isKsp = p.plant === 'KSP';
           const isSelected = plantFilter === p.plant;
@@ -371,46 +375,46 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
                   : 'border-emerald-300 hover:border-emerald-500'
               }`}
             >
-              <div className="flex items-start justify-between gap-3 mb-3">
-                <div className="flex items-center gap-2.5 min-w-0">
+              <div className="flex items-start justify-between gap-2 mb-3">
+                <div className="flex items-center gap-2 min-w-0">
                   <div
-                    className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                    className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
                       isKsp
                         ? 'bg-blue-600 text-white'
                         : 'bg-emerald-600 text-white'
                     }`}
                   >
-                    {isKsp ? <Factory className="w-5 h-5" /> : <Zap className="w-5 h-5" />}
+                    {isKsp ? <Factory className="w-4 h-4" /> : <Zap className="w-4 h-4" />}
                   </div>
                   <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <h3 className="text-sm font-bold text-slate-900">{p.meta.labelTh}</h3>
+                    <div className="flex items-center gap-1.5">
+                      <h3 className="text-xs font-bold text-slate-900 truncate">{p.meta.labelTh}</h3>
                       {isSelected && (
                         <span
-                          className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                          className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full shrink-0 ${
                             isKsp ? 'bg-blue-600 text-white' : 'bg-emerald-600 text-white'
                           }`}
                         >
-                          กำลังกรองดู
+                          กรองอยู่
                         </span>
                       )}
                     </div>
                     <p className="text-[10px] text-slate-500 truncate">{p.meta.subtitle}</p>
                   </div>
                 </div>
-                <span className="text-[11px] font-semibold text-slate-500 shrink-0">
-                  {isSelected ? 'คลิกเพื่อดูรวม' : 'คลิกเพื่อกรอง →'}
+                <span className="text-[10px] font-semibold text-slate-500 shrink-0">
+                  {isSelected ? 'ดูรวม' : 'กรอง →'}
                 </span>
               </div>
 
               {/* Readiness Bar */}
               <div className="mb-3">
-                <div className="flex items-center justify-between text-[11px] mb-1">
+                <div className="flex items-center justify-between text-[10px] mb-1">
                   <span className="font-semibold text-slate-600">
-                    ความพร้อมอุปกรณ์ภาคสนาม ({p.normalDevices}/{p.totalDevices} จุด)
+                    พร้อมใช้ {p.normalDevices}/{p.totalDevices} จุด
                   </span>
                   <span className="font-mono-num font-bold text-emerald-700">
-                    ปกติ {p.normalPct}% • ชำรุด/ปิด {p.faultyPct}%
+                    ปกติ {p.normalPct}% • ชำรุด {p.faultyPct}%
                   </span>
                 </div>
                 <div className="h-2 bg-slate-100 rounded-full overflow-hidden flex">
@@ -426,20 +430,20 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
               </div>
 
               {/* 4 Mini Metrics */}
-              <div className="grid grid-cols-4 gap-2 text-center font-mono-num">
-                <div className="p-2 rounded-lg bg-slate-50 border border-slate-200">
+              <div className="grid grid-cols-4 gap-1.5 text-center font-mono-num">
+                <div className="p-1.5 rounded-lg bg-slate-50 border border-slate-200">
                   <div className="text-[9px] font-semibold text-slate-500">อุปกรณ์</div>
                   <div className="text-sm font-bold text-slate-900">{p.totalDevices}</div>
                 </div>
-                <div className="p-2 rounded-lg bg-red-50/70 border border-red-200">
+                <div className="p-1.5 rounded-lg bg-red-50/70 border border-red-200">
                   <div className="text-[9px] font-semibold text-red-700">Fire</div>
                   <div className="text-sm font-bold text-red-700">{p.fire}</div>
                 </div>
-                <div className="p-2 rounded-lg bg-amber-50 border border-amber-300">
+                <div className="p-1.5 rounded-lg bg-amber-50 border border-amber-300">
                   <div className="text-[9px] font-semibold text-amber-800">Trouble</div>
                   <div className="text-sm font-bold text-amber-900">{p.trouble}</div>
                 </div>
-                <div className="p-2 rounded-lg bg-blue-50 border border-blue-300">
+                <div className="p-1.5 rounded-lg bg-blue-50 border border-blue-300">
                   <div className="text-[9px] font-semibold text-blue-800">Disabled</div>
                   <div className="text-sm font-bold text-blue-900">{p.disabled}</div>
                 </div>
@@ -447,6 +451,64 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
             </div>
           );
         })}
+
+        {/* Card 3: KSP โรงงานเก่า (โรงงาน 2 — Notifier SFP-5UD) */}
+        <div
+          onClick={onOpenOldFactory}
+          className="cursor-pointer bg-white rounded-xl p-4 border-2 border-indigo-400 hover:border-indigo-600 transition shadow-sm hover:shadow-md"
+        >
+          <div className="flex items-start justify-between gap-2 mb-3">
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center shrink-0">
+                <Building2 className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <h3 className="text-xs font-bold text-slate-900 truncate">
+                  KSP โรงงานเก่า (โรงงาน 2)
+                </h3>
+                <p className="text-[10px] text-slate-500 truncate">
+                  โรงหีบ 2 & หม้อต้ม Factory 2 • ทดสอบ {OLD_FACTORY_META.inspectionDateTh}
+                </p>
+              </div>
+            </div>
+            <span className="text-[10px] font-semibold text-indigo-700 shrink-0">
+              เปิดรายงาน →
+            </span>
+          </div>
+
+          <div className="mb-3">
+            <div className="flex items-center justify-between text-[10px] mb-1">
+              <span className="font-semibold text-slate-600">
+                ผ่านทดสอบ {oldFactoryTotals.pass}/{oldFactoryTotals.total} หน่วย
+              </span>
+              <span className="font-mono-num font-bold text-emerald-700">
+                ปกติ {oldFactoryTotals.passPct}% • ชำรุด {oldFactoryTotals.failPct}%
+              </span>
+            </div>
+            <div className="h-2 bg-slate-100 rounded-full overflow-hidden flex">
+              <div className="h-full bg-emerald-500" style={{ width: '100%' }} />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-4 gap-1.5 text-center font-mono-num">
+            <div className="p-1.5 rounded-lg bg-slate-50 border border-slate-200">
+              <div className="text-[9px] font-semibold text-slate-500">ทั้งหมด</div>
+              <div className="text-sm font-bold text-slate-900">{oldFactoryTotals.total}</div>
+            </div>
+            <div className="p-1.5 rounded-lg bg-rose-50 border border-rose-200">
+              <div className="text-[9px] font-semibold text-rose-700">Smoke</div>
+              <div className="text-sm font-bold text-rose-800">{oldFactoryTotals.smoke}</div>
+            </div>
+            <div className="p-1.5 rounded-lg bg-amber-50 border border-amber-200">
+              <div className="text-[9px] font-semibold text-amber-800">Manual</div>
+              <div className="text-sm font-bold text-amber-900">{oldFactoryTotals.manual}</div>
+            </div>
+            <div className="p-1.5 rounded-lg bg-emerald-50 border border-emerald-300">
+              <div className="text-[9px] font-semibold text-emerald-800">Fail</div>
+              <div className="text-sm font-bold text-emerald-800">{oldFactoryTotals.fail}</div>
+            </div>
+          </div>
+        </div>
       </section>
 
       {/* SECTION 1: LIVE WORKSTATION SNAPSHOT (12/12/2026) */}

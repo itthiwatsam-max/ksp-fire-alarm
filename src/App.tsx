@@ -20,6 +20,7 @@ import {
   Cpu,
   Factory,
   Zap,
+  Building2,
 } from 'lucide-react';
 import type {
   AnalyticsData,
@@ -31,18 +32,20 @@ import type {
 } from './types';
 import { OverviewPage } from './components/OverviewPage';
 import { DeviceHealthPage } from './components/DeviceHealthPage';
+import { OldFactoryPage } from './components/OldFactoryPage';
 import { FloorplanPage } from './components/FloorplanPage';
 import { EventLogPage } from './components/EventLogPage';
 import { ImportModal } from './components/ImportModal';
 import { FLOOR_SCREENS, getFloorConfig } from './data/floorplanMap';
 import { buildUnifiedDeviceHealth } from './utils/deviceCatalog';
+import { getOldFactoryTotals, OLD_FACTORY_META } from './data/oldFactoryData';
 import {
   getPlantFromBuilding,
   matchesPlantFilter,
   type PlantFilter,
 } from './data/plantConfig';
 
-type MainTab = 'overview' | 'devices' | 'floorplan' | 'events';
+type MainTab = 'overview' | 'devices' | 'oldfactory' | 'floorplan' | 'events';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<MainTab>('overview');
@@ -329,6 +332,8 @@ export default function App() {
       ? 'โรงงานน้ำตาล (KSP)'
       : 'โรงไฟฟ้า (KPPP)';
 
+  const oldFactoryCount = getOldFactoryTotals().total;
+
   const navItems: { id: MainTab; label: string; icon: React.ReactNode; badge?: string }[] = [
     {
       id: 'overview',
@@ -340,6 +345,12 @@ export default function App() {
       label: 'สถานะอุปกรณ์ทั้งหมด',
       icon: <Cpu className="w-4 h-4 shrink-0" />,
       badge: `${fieldDeviceCount}`,
+    },
+    {
+      id: 'oldfactory',
+      label: 'KSP โรงงานเก่า (โรงงาน 2)',
+      icon: <Building2 className="w-4 h-4 shrink-0" />,
+      badge: `${oldFactoryCount}`,
     },
     {
       id: 'floorplan',
@@ -363,6 +374,10 @@ export default function App() {
     devices: {
       title: `Dashboard สถานะอุปกรณ์ — ${plantLabelShort}`,
       subtitle: `Smoke / Beam / Speaker / Strobe / Gas / PSU • ณ ${liveReport.reportDateLabel}`,
+    },
+    oldfactory: {
+      title: 'KSP โรงงานเก่า (Fire Alarm โรงงาน 2 — Notifier SFP-5UD)',
+      subtitle: `รายงานการทดสอบและบำรุงรักษา วันที่ ${OLD_FACTORY_META.inspectionDateTh} • ผ่าน 100% (71/71 หน่วย)`,
     },
     floorplan: {
       title: `ผังโรงงาน & แปลนอาคาร — ${plantLabelShort}`,
@@ -781,6 +796,7 @@ export default function App() {
               simAlerts={scopedSimAlerts}
               plantFilter={plantFilter}
               onChangePlantFilter={setPlantFilter}
+              onOpenOldFactory={() => setActiveTab('oldfactory')}
               onNavigateFloor={handleNavigateFloor}
               onNavigateEvents={handleNavigateEvents}
             />
@@ -795,6 +811,8 @@ export default function App() {
               onJumpToFloor={handleNavigateFloor}
             />
           )}
+
+          {activeTab === 'oldfactory' && <OldFactoryPage />}
 
           {activeTab === 'floorplan' && (
             <FloorplanPage
