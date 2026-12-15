@@ -36,6 +36,8 @@ import {
   normalizeBuildingName,
 } from '../data/floorplanMap';
 import { getPlantFromBuilding, type PlantFilter } from '../data/plantConfig';
+import { OLD_FACTORY_DRAWINGS, type OldFactoryDrawing } from '../data/oldFactoryData';
+import { CadPdfViewer } from './CadPdfViewer';
 import { StatusBadge } from './StatusBadge';
 
 interface FloorplanPageProps {
@@ -87,8 +89,11 @@ export const FloorplanPage: React.FC<FloorplanPageProps> = ({
   onSilence,
   onResetSim,
 }) => {
-  const [viewMode, setViewMode] = useState<'site' | 'full' | 'floor'>(
+  const [viewMode, setViewMode] = useState<'site' | 'full' | 'floor' | 'plant2cad'>(
     selectedScreen ? 'floor' : 'site'
+  );
+  const [selectedPlant2Drawing, setSelectedPlant2Drawing] = useState<OldFactoryDrawing>(
+    OLD_FACTORY_DRAWINGS[0]
   );
   const [treeSearch, setTreeSearch] = useState('');
   const [expandedBuildings, setExpandedBuildings] = useState<Record<string, boolean>>({
@@ -537,10 +542,48 @@ export const FloorplanPage: React.FC<FloorplanPageProps> = ({
               </div>
             );
           })}
+
+          {/* KSP โรงงาน2 CAD Layout Drawings (FA-02, FA-03, FA-04) */}
+          <div className="pt-2 mt-2 border-t border-slate-200">
+            <div className="px-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-indigo-700">
+              KSP โรงงาน2 (แบบ CAD Layout)
+            </div>
+            <div className="space-y-0.5">
+              {OLD_FACTORY_DRAWINGS.map((drw) => {
+                const isSelected = viewMode === 'plant2cad' && selectedPlant2Drawing.id === drw.id;
+                return (
+                  <button
+                    key={drw.id}
+                    onClick={() => {
+                      setSelectedPlant2Drawing(drw);
+                      setViewMode('plant2cad');
+                    }}
+                    className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-xs text-left transition ${
+                      isSelected
+                        ? 'bg-indigo-50 text-indigo-800 font-bold border border-indigo-300'
+                        : 'text-slate-700 hover:bg-slate-100 font-medium'
+                    }`}
+                  >
+                    <span className="flex items-center gap-2 truncate">
+                      <span className="font-mono-num text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-600 text-white shrink-0">
+                        {drw.drawingNo}
+                      </span>
+                      <span className="truncate">{drw.titleTh}</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </div>
       </aside>
 
       {/* CENTER PANEL: CAD Floorplan Canvas */}
+      {viewMode === 'plant2cad' ? (
+        <section className="xl:col-span-9">
+          <CadPdfViewer drawing={selectedPlant2Drawing} />
+        </section>
+      ) : (
       <section className="xl:col-span-6 bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden flex flex-col">
         {/* Toolbar + KSP Standard Legend */}
         <div className="px-4 py-3 border-b border-slate-200 bg-slate-50/80 flex flex-wrap items-center justify-between gap-2">
@@ -773,8 +816,10 @@ export const FloorplanPage: React.FC<FloorplanPageProps> = ({
           </div>
         )}
       </section>
+      )}
 
       {/* RIGHT PANEL: Monitoring Simulator & Floor Device List */}
+      {viewMode !== 'plant2cad' && (
       <aside className="xl:col-span-3 space-y-4">
         {/* Live Monitoring Simulation Control Box */}
         <div className="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
@@ -900,6 +945,7 @@ export const FloorplanPage: React.FC<FloorplanPageProps> = ({
           </div>
         </div>
       </aside>
+      )}
     </div>
   );
 };

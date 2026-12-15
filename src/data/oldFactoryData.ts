@@ -55,6 +55,70 @@ export const OLD_FACTORY_META = {
   systemType: 'Conventional Fire Alarm — Notifier SFP-5UD (5 Zone FCP) × 2 ตู้',
 };
 
+export interface OldFactoryDrawing {
+  id: 'FA-02' | 'FA-03' | 'FA-04';
+  drawingNo: string;
+  titleTh: string;
+  titleEn: string;
+  scope: string;
+  pdfUrl: string;
+  date: string;
+  engineer: string;
+  highlights: string[];
+}
+
+export const OLD_FACTORY_DRAWINGS: OldFactoryDrawing[] = [
+  {
+    id: 'FA-02',
+    drawingNo: 'FA-02',
+    titleTh: 'แปลนอาคารโรงหีบ 2, Boiler 2 และ TG',
+    titleEn: 'BOILER 2, MILLING 2, TG LAYOUT PLAN',
+    scope: 'Level 1, Level 2 & 3rd Floor • Zone 1–3',
+    pdfUrl: '/floorplans/plant2/FA-02-Boiler2-Milling2-TG.pdf',
+    date: '15/09/2025',
+    engineer: 'นายวรพล นกลอย (ภฟก.58419)',
+    highlights: [
+      'ตำแหน่งตู้ FCP 1 (TG Level 2)',
+      'Zone 1: Milling 2, Control Room, Dump 1–3 (DZ#1-1 ถึง DZ#1-10)',
+      'Zone 2: TG Level 1–3 (DZ#2-1 ถึง DZ#2-7)',
+      'Zone 3: Boiler 2 Level 1–2 (DZ#3-1 ถึง DZ#3-12)',
+      'สายสัญญาณ CVV 2Cx1.5Sqmm., FRC 2Cx2.5Sqmm. ในท่อ 3/4" IMC / Flexible Conduit',
+    ],
+  },
+  {
+    id: 'FA-03',
+    drawingNo: 'FA-03',
+    titleTh: 'แปลนอาคารหม้อต้ม Factory 2',
+    titleEn: 'FACTORY 2 LAYOUT PLAN',
+    scope: 'Level 1, Level 2 & Level 3 • Zone 1–4',
+    pdfUrl: '/floorplans/plant2/FA-03-Factory2-Layout.pdf',
+    date: '15/09/2025',
+    engineer: 'นายวรพล นกลอย (ภฟก.58419)',
+    highlights: [
+      'ตำแหน่งตู้ FCP 2 (Factory 2 Level 2 — Control Room)',
+      'Zone 1: Control Room & MCC Room Level 2 (DZ#1-1 ถึง DZ#1-6)',
+      'Zone 2: Evaporator, Centrifugal & Walkway (DZ#2-1 ถึง DZ#2-3)',
+      'Zone 3: Packing Room Level 1 (DZ#3-1 ถึง DZ#3-4)',
+      'Zone 4: หม้อต้ม C10–C11 & Control Room Level 3 (DZ#4-1 ถึง DZ#4-4 + Horn/Strobe)',
+    ],
+  },
+  {
+    id: 'FA-04',
+    drawingNo: 'FA-04',
+    titleTh: 'ผังสายเชื่อมสัญญาณตู้ FCP 1 ↔ FCP 2',
+    titleEn: 'FIRE ALARM SIGNAL LINK FCP 1 & FCP 2',
+    scope: 'Cross-Building Link (Zone 5) • ระยะห่างระหว่างอาคาร 74.56 ม.',
+    pdfUrl: '/floorplans/plant2/FA-04-Link-FCP1-FCP2.pdf',
+    date: '15/09/2025',
+    engineer: 'นายวรพล นกลอย (ภฟก.58419)',
+    highlights: [
+      'เชื่อมสัญญาณ Alarm ข้ามอาคารระหว่าง ตู้ FCP 1 (โรงหีบ 2) ↔ ตู้ FCP 2 (หม้อต้ม Factory 2)',
+      'สายเชื่อมต่อ CVV 4Cx1.5Sqmm. และ CVV 2Cx1.5Sqmm. ในท่อ 3/4" Flexible Conduit on Cable Tray',
+      'แสดงผังรวมระยะอาคาร: ระยะห่าง 74.56 ม., หน้ากว้างโรงหีบ 120 ม., Boiler 80 ม., Dump 65 ม.',
+    ],
+  },
+];
+
 export const OLD_FACTORY_PANELS: OldFactoryPanelInfo[] = [
   {
     id: 'milling2',

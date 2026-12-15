@@ -15,6 +15,7 @@ import {
   ShieldCheck,
   Calendar,
   Wrench,
+  FileSpreadsheet,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -33,8 +34,10 @@ import {
   OLD_FACTORY_META,
   OLD_FACTORY_PANELS,
   OLD_FACTORY_TEST_POINTS,
+  OLD_FACTORY_DRAWINGS,
   getOldFactoryTotals,
 } from '../data/oldFactoryData';
+import { CadPdfViewer } from './CadPdfViewer';
 
 function exportOldFactoryCsv(rows: typeof OLD_FACTORY_TEST_POINTS) {
   const esc = (v: string) => (/[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
@@ -84,9 +87,15 @@ const PIE_COLORS = ['#ef4444', '#f59e0b', '#2563eb', '#10b981'];
 
 export const OldFactoryPage: React.FC = () => {
   const [panelFilter, setPanelFilter] = useState<'ALL' | 'milling2' | 'factory2'>('ALL');
+  const [activeDrawingId, setActiveDrawingId] = useState<'FA-02' | 'FA-03' | 'FA-04'>('FA-02');
   const [typeFilter, setTypeFilter] = useState<string>('ALL');
   const [zoneFilter, setZoneFilter] = useState<string>('ALL');
   const [search, setSearch] = useState('');
+
+  const activeDrawing = useMemo(
+    () => OLD_FACTORY_DRAWINGS.find((d) => d.id === activeDrawingId) || OLD_FACTORY_DRAWINGS[0],
+    [activeDrawingId]
+  );
 
   const totals = useMemo(() => getOldFactoryTotals(), []);
 
@@ -295,6 +304,9 @@ export const OldFactoryPage: React.FC = () => {
               onClick={() => {
                 setPanelFilter(isSelected ? 'ALL' : panel.id);
                 setZoneFilter('ALL');
+                if (!isSelected) {
+                  setActiveDrawingId(panel.id === 'milling2' ? 'FA-02' : 'FA-03');
+                }
               }}
               className={`cursor-pointer bg-white rounded-xl p-4 border-2 transition shadow-sm hover:shadow-md ${
                 isSelected
@@ -395,6 +407,48 @@ export const OldFactoryPage: React.FC = () => {
             </div>
           );
         })}
+      </section>
+
+      {/* Interactive Engineering CAD Layout Plans (FA-02 / FA-03 / FA-04) */}
+      <section className="space-y-3">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+              <FileSpreadsheet className="w-4 h-4 text-indigo-600" />
+              แบบแปลน Layout Plan & ผังสายเชื่อมตู้ควบคุม (CAD Vector Drawings)
+            </h3>
+            <p className="text-[11px] text-slate-500">
+              สลับดูแบบวิศวกรรมครบทั้ง 3 แผ่น — ซูมได้คมชัดระดับ Vector และเปิดดูเต็มจอหรือดาวน์โหลด PDF ต้นฉบับได้
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {OLD_FACTORY_DRAWINGS.map((drw) => {
+              const active = activeDrawingId === drw.id;
+              return (
+                <button
+                  key={drw.id}
+                  onClick={() => setActiveDrawingId(drw.id)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold border-2 transition ${
+                    active
+                      ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+                      : 'bg-white text-slate-700 border-slate-300 hover:border-indigo-400'
+                  }`}
+                >
+                  <span className="font-mono-num mr-1.5">{drw.drawingNo}</span>
+                  <span className="font-semibold">
+                    {drw.id === 'FA-02'
+                      ? 'โรงหีบ 2 / Boiler 2 / TG'
+                      : drw.id === 'FA-03'
+                      ? 'หม้อต้ม Factory 2'
+                      : 'สายเชื่อม FCP1–FCP2'}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <CadPdfViewer drawing={activeDrawing} />
       </section>
 
       {/* Visual Charts Row */}
