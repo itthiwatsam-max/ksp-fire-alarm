@@ -403,7 +403,7 @@ export const OldFactoryPage: React.FC = () => {
         <div className="lg:col-span-5 bg-white border-2 border-slate-300 rounded-xl p-5 shadow-xs">
           <div className="mb-3">
             <h3 className="text-sm font-bold text-slate-900">
-              สัดส่วนประเภทอุปกรณ์ (KSP โรงงานเก่า — 71 หน่วย)
+              สัดส่วนประเภทอุปกรณ์ (KSP โรงงาน2 — 71 หน่วย)
             </h3>
             <p className="text-[11px] text-slate-500">
               Smoke 31 ตัว • Manual Station 18 ตัว • Bell/Strobe 18 ตัว • FCP & Battery 4 ชุด

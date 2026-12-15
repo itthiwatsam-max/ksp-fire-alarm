@@ -348,7 +348,7 @@ export default function App() {
     },
     {
       id: 'oldfactory',
-      label: 'KSP โรงงานเก่า (โรงงาน 2)',
+      label: 'KSP โรงงาน2',
       icon: <Building2 className="w-4 h-4 shrink-0" />,
       badge: `${oldFactoryCount}`,
     },
@@ -376,7 +376,7 @@ export default function App() {
       subtitle: `Smoke / Beam / Speaker / Strobe / Gas / PSU • ณ ${liveReport.reportDateLabel}`,
     },
     oldfactory: {
-      title: 'KSP โรงงานเก่า (Fire Alarm โรงงาน 2 — Notifier SFP-5UD)',
+      title: 'KSP โรงงาน2 (Notifier SFP-5UD)',
       subtitle: `รายงานการทดสอบและบำรุงรักษา วันที่ ${OLD_FACTORY_META.inspectionDateTh} • ผ่าน 100% (71/71 หน่วย)`,
     },
     floorplan: {

@@ -356,7 +356,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* SECTION 0: KSP vs KPPP vs KSP โรงงานเก่า SIDE-BY-SIDE COMPARISON */}
+      {/* SECTION 0: KSP vs KPPP vs KSP โรงงาน2 SIDE-BY-SIDE COMPARISON */}
       <section className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {[plantComparison.ksp, plantComparison.kppp].map((p) => {
           const isKsp = p.plant === 'KSP';
@@ -452,7 +452,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
           );
         })}
 
-        {/* Card 3: KSP โรงงานเก่า (โรงงาน 2 — Notifier SFP-5UD) */}
+        {/* Card 3: KSP โรงงาน2 (Notifier SFP-5UD) */}
         <div
           onClick={onOpenOldFactory}
           className="cursor-pointer bg-white rounded-xl p-4 border-2 border-indigo-400 hover:border-indigo-600 transition shadow-sm hover:shadow-md"
@@ -464,7 +464,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
               </div>
               <div className="min-w-0">
                 <h3 className="text-xs font-bold text-slate-900 truncate">
-                  KSP โรงงานเก่า (โรงงาน 2)
+                  KSP โรงงาน2
                 </h3>
                 <p className="text-[10px] text-slate-500 truncate">
                   โรงหีบ 2 & หม้อต้ม Factory 2 • ทดสอบ {OLD_FACTORY_META.inspectionDateTh}

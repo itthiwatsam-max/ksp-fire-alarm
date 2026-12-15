@@ -45,7 +45,7 @@ export interface OldFactoryTestPoint {
 }
 
 export const OLD_FACTORY_META = {
-  projectName: 'Fire Alarm โรงงาน 2 (KSP โรงงานเก่า)',
+  projectName: 'KSP โรงงาน2 (Fire Alarm โรงงาน 2)',
   companyName: 'บริษัท โรงงานน้ำตาลเกษตรผล จำกัด',
   address: '9 หมู่ที่ 9 ถนนมิตรภาพ ต.ปะโค อ.กุมภวาปี จ.อุดรธานี 41370',
   contractor: 'SP Technology & Communication Co.,Ltd.',
