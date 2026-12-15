@@ -4,8 +4,6 @@ import {
   AlertTriangle,
   Ban,
   ShieldAlert,
-  Info,
-  Layers,
   Cpu,
   Wrench,
   ArrowUpRight,
@@ -264,8 +262,8 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
           </div>
         </div>
 
-        {/* 6 Status KPI Cards matching ONYXWorks left rail */}
-        <div className="p-5 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
+        {/* 4 Primary Status KPI Cards: Fire, Supervisory, Trouble, Disabled */}
+        <div className="p-5 grid grid-cols-2 lg:grid-cols-4 gap-4">
           {/* Fire */}
           <button
             onClick={() => onNavigateEvents('live', 'Fire')}
@@ -341,30 +339,6 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
                 : 'ปิดใช้งาน'}
             </div>
           </button>
-
-          {/* Advise */}
-          <div className="p-3.5 rounded-xl border-2 bg-purple-50/80 border-purple-400 shadow-xs">
-            <div className="flex items-center justify-between mb-1.5">
-              <span className="text-[11px] font-bold text-purple-950">Advise</span>
-              <Info className="w-4 h-4 text-purple-600" />
-            </div>
-            <div className="text-2xl font-bold font-mono-num text-purple-900">
-              {liveReport.workstationCounters.advise}
-            </div>
-            <div className="text-[10px] text-purple-800/80 mt-0.5">แจ้งเตือนทั่วไป</div>
-          </div>
-
-          {/* Background */}
-          <div className="p-3.5 rounded-xl border-2 bg-white border-slate-400 shadow-xs">
-            <div className="flex items-center justify-between mb-1.5">
-              <span className="text-[11px] font-bold text-slate-700">Background</span>
-              <Layers className="w-4 h-4 text-slate-500" />
-            </div>
-            <div className="text-2xl font-bold font-mono-num text-slate-900">
-              {liveReport.workstationCounters.background}
-            </div>
-            <div className="text-[10px] text-slate-500 mt-0.5">Active Zones</div>
-          </div>
         </div>
 
         {/* Active Breakdown: Building Hotspot Bar + 13 Active Troubles */}
