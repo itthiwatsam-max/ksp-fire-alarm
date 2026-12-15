@@ -791,6 +791,7 @@ export default function App() {
               devices={scopedDevices}
               liveReport={scopedLiveReport}
               simAlerts={scopedSimAlerts}
+              plantFilter={plantFilter}
               onJumpToFloor={handleNavigateFloor}
             />
           )}

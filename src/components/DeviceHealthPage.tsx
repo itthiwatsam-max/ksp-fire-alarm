@@ -31,20 +31,39 @@ import {
   CartesianGrid,
   Legend,
   Cell,
+  PieChart,
+  Pie,
 } from 'recharts';
 import type { DeviceRecord, LiveReportData, SimAlert } from '../types';
 import {
   buildUnifiedDeviceHealth,
   type DeviceCategoryKey,
 } from '../utils/deviceCatalog';
+import { getPlantFromBuilding, type PlantFilter } from '../data/plantConfig';
 import { StatusBadge } from './StatusBadge';
 
 interface DeviceHealthPageProps {
   devices: DeviceRecord[];
   liveReport: LiveReportData;
   simAlerts: SimAlert[];
+  plantFilter: PlantFilter;
   onJumpToFloor: (screen: string) => void;
 }
+
+const BUILDING_COLORS = [
+  '#dc2626',
+  '#ea580c',
+  '#d97706',
+  '#2563eb',
+  '#7c3aed',
+  '#0891b2',
+  '#059669',
+  '#4f46e5',
+  '#db2777',
+  '#65a30d',
+  '#0284c7',
+  '#64748b',
+];
 
 const PAGE_SIZE = 40;
 
@@ -113,6 +132,7 @@ export const DeviceHealthPage: React.FC<DeviceHealthPageProps> = ({
   devices,
   liveReport,
   simAlerts,
+  plantFilter,
   onJumpToFloor,
 }) => {
   const [includePanel, setIncludePanel] = useState(false);
@@ -185,6 +205,69 @@ export const DeviceHealthPage: React.FC<DeviceHealthPageProps> = ({
         })),
     [catalog.categories]
   );
+
+  // Building / Area problem proportion data (respects ALL / KSP / KPPP automatically via catalog.items)
+  const buildingFaultData = useMemo(() => {
+    const map = new Map<
+      string,
+      {
+        building: string;
+        plant: 'KSP' | 'KPPP';
+        total: number;
+        normal: number;
+        trouble: number;
+        disabled: number;
+        fire: number;
+        faulty: number;
+      }
+    >();
+
+    for (const item of catalog.items) {
+      const b = item.building || 'SYSTEM PANEL';
+      if (!map.has(b)) {
+        map.set(b, {
+          building: b,
+          plant: getPlantFromBuilding(b),
+          total: 0,
+          normal: 0,
+          trouble: 0,
+          disabled: 0,
+          fire: 0,
+          faulty: 0,
+        });
+      }
+      const row = map.get(b)!;
+      row.total++;
+      if (item.healthStatus === 'Normal') {
+        row.normal++;
+      } else {
+        row.faulty++;
+        if (item.healthStatus === 'Fire') row.fire++;
+        else if (item.healthStatus === 'Disabled') row.disabled++;
+        else row.trouble++;
+      }
+    }
+
+    const faultyList = Array.from(map.values())
+      .filter((r) => r.faulty > 0)
+      .sort((a, b) => b.faulty - a.faulty);
+
+    const sumFaulty = faultyList.reduce((acc, r) => acc + r.faulty, 0) || 1;
+
+    return faultyList.map((r, idx) => ({
+      ...r,
+      sharePct: Number(((r.faulty / sumFaulty) * 100).toFixed(1)),
+      buildingFaultRatePct: r.total > 0 ? Number(((r.faulty / r.total) * 100).toFixed(1)) : 0,
+      color: BUILDING_COLORS[idx % BUILDING_COLORS.length],
+    }));
+  }, [catalog.items]);
+
+  const scopeBadgeLabel =
+    plantFilter === 'ALL'
+      ? 'ทั้งหมด (KSP + KPPP)'
+      : plantFilter === 'KSP'
+      ? 'โรงงานน้ำตาล (KSP)'
+      : 'โรงไฟฟ้า (KPPP)';
 
   return (
     <div className="space-y-6">
@@ -484,14 +567,14 @@ export const DeviceHealthPage: React.FC<DeviceHealthPageProps> = ({
               แสดงจำนวนจุดจริงของ Smoke, Beam, Speaker, Strobe, Manual Pull, Gas, PSU ฯลฯ
             </p>
           </div>
-          <div className="h-68">
+          <div className="h-72">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={countChartData} margin={{ top: 8, right: 12, left: 0, bottom: 26 }}>
+              <BarChart data={countChartData} margin={{ top: 8, right: 12, left: 0, bottom: 32 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
                 <XAxis
                   dataKey="name"
                   interval={0}
-                  angle={-20}
+                  angle={-22}
                   textAnchor="end"
                   tick={{ fontSize: 10, fill: '#475569' }}
                 />
@@ -504,7 +587,7 @@ export const DeviceHealthPage: React.FC<DeviceHealthPageProps> = ({
                     fontSize: '12px',
                   }}
                 />
-                <Legend wrapperStyle={{ fontSize: '12px' }} />
+                <Legend wrapperStyle={{ fontSize: '12px', paddingTop: '14px' }} />
                 <Bar dataKey="ปกติ" stackId="a" fill="#10b981" />
                 <Bar dataKey="Trouble" stackId="a" fill="#f59e0b" />
                 <Bar dataKey="Disabled" stackId="a" fill="#2563eb" radius={[3, 3, 0, 0]} />
@@ -523,7 +606,7 @@ export const DeviceHealthPage: React.FC<DeviceHealthPageProps> = ({
               เรียงจากประเภทที่มีเปอร์เซ็นต์ไม่พร้อมใช้งานสูงสุดไปต่ำสุด
             </p>
           </div>
-          <div className="h-64">
+          <div className="h-72">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={pctChartData}
@@ -569,6 +652,187 @@ export const DeviceHealthPage: React.FC<DeviceHealthPageProps> = ({
               </BarChart>
             </ResponsiveContainer>
           </div>
+        </div>
+      </section>
+
+      {/* Building / Area Problem Proportion Charts (ALL / KSP / KPPP) */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        {/* Donut Chart: Share of Problem Devices by Building/Area */}
+        <div className="lg:col-span-6 bg-white border-2 border-slate-300 rounded-xl p-5 shadow-xs">
+          <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">
+                สัดส่วนพื้นที่ / อาคารที่มีอุปกรณ์ปัญหา (%)
+              </h3>
+              <p className="text-[11px] text-slate-500">
+                ขอบเขต: <strong>{scopeBadgeLabel}</strong> • รวมอุปกรณ์มีปัญหา{' '}
+                <span className="font-mono-num font-bold text-slate-800">
+                  {catalog.totals.faulty}
+                </span>{' '}
+                จุด ใน {buildingFaultData.length} อาคาร (คลิกชื่ออาคารเพื่อกรองตาราง)
+              </p>
+            </div>
+            {buildingFilter !== 'ALL' && (
+              <button
+                onClick={() => {
+                  setBuildingFilter('ALL');
+                  setPage(1);
+                }}
+                className="text-[11px] font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 px-2.5 py-1 rounded-lg"
+              >
+                ดูทุกอาคาร
+              </button>
+            )}
+          </div>
+
+          {buildingFaultData.length === 0 ? (
+            <div className="h-64 flex items-center justify-center text-xs text-emerald-700 font-semibold bg-emerald-50/50 rounded-lg border border-emerald-200">
+              ไม่มีอุปกรณ์ชำรุดหรือปิดใช้งานในขอบเขตที่เลือก (ปกติ 100%)
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+              <div className="sm:col-span-6 h-64">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={buildingFaultData}
+                      dataKey="faulty"
+                      nameKey="building"
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={52}
+                      outerRadius={88}
+                      paddingAngle={2}
+                      onClick={(entry) => {
+                        if (entry?.building) {
+                          setBuildingFilter((prev) =>
+                            prev === entry.building ? 'ALL' : entry.building
+                          );
+                          setStatusFilter('FAULTY');
+                          setPage(1);
+                        }
+                      }}
+                      className="cursor-pointer focus:outline-none"
+                    >
+                      {buildingFaultData.map((entry) => (
+                        <Cell
+                          key={entry.building}
+                          fill={entry.color}
+                          stroke={buildingFilter === entry.building ? '#0f172a' : '#ffffff'}
+                          strokeWidth={buildingFilter === entry.building ? 3 : 1.5}
+                        />
+                      ))}
+                    </Pie>
+                    <Tooltip
+                      formatter={(value: number, _name: string, props: { payload?: { sharePct?: number; trouble?: number; disabled?: number } }) => [
+                        `${value} จุด (${props.payload?.sharePct ?? 0}% | T:${props.payload?.trouble ?? 0} / D:${props.payload?.disabled ?? 0})`,
+                        'อุปกรณ์มีปัญหา',
+                      ]}
+                      contentStyle={{
+                        backgroundColor: '#fff',
+                        borderColor: '#cbd5e1',
+                        borderRadius: '8px',
+                        fontSize: '12px',
+                      }}
+                    />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+
+              {/* Interactive Building Share Legend */}
+              <div className="sm:col-span-6 max-h-64 overflow-y-auto pr-1 space-y-1.5">
+                {buildingFaultData.map((b) => {
+                  const isActive = buildingFilter === b.building;
+                  return (
+                    <button
+                      key={b.building}
+                      onClick={() => {
+                        setBuildingFilter(isActive ? 'ALL' : b.building);
+                        setStatusFilter(isActive ? 'ALL' : 'FAULTY');
+                        setPage(1);
+                      }}
+                      className={`w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg border text-left transition ${
+                        isActive
+                          ? 'bg-blue-50 border-blue-500 ring-1 ring-blue-300'
+                          : 'bg-slate-50/70 border-slate-200 hover:bg-slate-100'
+                      }`}
+                    >
+                      <span className="flex items-center gap-2 min-w-0">
+                        <span
+                          className="w-2.5 h-2.5 rounded-full shrink-0"
+                          style={{ backgroundColor: b.color }}
+                        />
+                        <span className="text-[11px] font-semibold text-slate-800 truncate">
+                          {b.building}
+                        </span>
+                        <span
+                          className={`text-[9px] font-bold px-1 py-0.2 rounded shrink-0 ${
+                            b.plant === 'KPPP'
+                              ? 'bg-emerald-100 text-emerald-800'
+                              : 'bg-blue-100 text-blue-800'
+                          }`}
+                        >
+                          {b.plant}
+                        </span>
+                      </span>
+                      <span className="font-mono-num text-[11px] font-bold text-slate-800 shrink-0">
+                        {b.faulty}{' '}
+                        <span className="text-slate-500 font-semibold">({b.sharePct}%)</span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Horizontal Stacked Bar: Trouble vs Disabled per Building/Area */}
+        <div className="lg:col-span-6 bg-white border-2 border-slate-300 rounded-xl p-5 shadow-xs">
+          <div className="mb-3">
+            <h3 className="text-sm font-bold text-slate-900">
+              จำนวนอุปกรณ์มีปัญหาแยกตามพื้นที่ / อาคาร (Trouble vs Disabled)
+            </h3>
+            <p className="text-[11px] text-slate-500">
+              เรียงลำดับอาคารที่พบปัญหามากที่สุดในขอบเขต <strong>{scopeBadgeLabel}</strong>
+            </p>
+          </div>
+
+          {buildingFaultData.length === 0 ? (
+            <div className="h-64 flex items-center justify-center text-xs text-slate-400">
+              ไม่มีข้อมูลอุปกรณ์มีปัญหา
+            </div>
+          ) : (
+            <div className="h-64">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart
+                  data={buildingFaultData.slice(0, 10)}
+                  layout="vertical"
+                  margin={{ top: 4, right: 24, left: 6, bottom: 0 }}
+                >
+                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" horizontal={false} />
+                  <XAxis type="number" allowDecimals={false} tick={{ fontSize: 10, fill: '#64748b' }} />
+                  <YAxis
+                    type="category"
+                    dataKey="building"
+                    width={130}
+                    tick={{ fontSize: 10, fill: '#334155' }}
+                  />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: '#fff',
+                      borderColor: '#cbd5e1',
+                      borderRadius: '8px',
+                      fontSize: '12px',
+                    }}
+                  />
+                  <Legend wrapperStyle={{ fontSize: '12px' }} />
+                  <Bar dataKey="trouble" name="Trouble" stackId="a" fill="#f59e0b" />
+                  <Bar dataKey="disabled" name="Disabled" stackId="a" fill="#2563eb" radius={[0, 4, 4, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          )}
         </div>
       </section>
 

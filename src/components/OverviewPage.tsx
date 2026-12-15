@@ -24,12 +24,15 @@ import {
   CartesianGrid,
   Legend,
   Cell,
+  PieChart,
+  Pie,
 } from 'recharts';
 import type { AnalyticsData, DeviceRecord, EventRecord, LiveReportData, SimAlert } from '../types';
 import { StatusBadge } from './StatusBadge';
 import { DateFilterBar, matchesDateFilter, type DateFilterValue } from './DateFilterBar';
 import {
   PLANT_META,
+  getPlantFromBuilding,
   matchesPlantFilter,
   type PlantFilter,
 } from '../data/plantConfig';
@@ -49,6 +52,21 @@ interface OverviewPageProps {
 }
 
 const fmt = (n: number) => n.toLocaleString('en-US');
+
+const AREA_PIE_COLORS = [
+  '#dc2626',
+  '#ea580c',
+  '#d97706',
+  '#2563eb',
+  '#7c3aed',
+  '#0891b2',
+  '#059669',
+  '#4f46e5',
+  '#db2777',
+  '#65a30d',
+  '#0284c7',
+  '#64748b',
+];
 
 export const OverviewPage: React.FC<OverviewPageProps> = ({
   analytics,
@@ -145,7 +163,14 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
       if (item.statusClass === 'Trouble') entry.trouble++;
       if (item.statusClass === 'Disabled') entry.disabled++;
     }
-    return Array.from(map.values()).sort((a, b) => b.total - a.total);
+    const sorted = Array.from(map.values()).sort((a, b) => b.total - a.total);
+    const totalAll = sorted.reduce((acc, r) => acc + r.total, 0) || 1;
+    return sorted.map((r, idx) => ({
+      ...r,
+      plant: getPlantFromBuilding(r.building),
+      sharePct: Number(((r.total / totalAll) * 100).toFixed(1)),
+      color: AREA_PIE_COLORS[idx % AREA_PIE_COLORS.length],
+    }));
   }, [liveReport]);
 
   // Group live active events by device category
@@ -640,6 +665,133 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
             </div>
           </div>
         </div>
+
+        {/* Building / Area Problem Proportion Chart Row (ALL / KSP / KPPP) */}
+        {liveByBuilding.length > 0 && (
+          <div className="px-5 pb-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div className="lg:col-span-6 border-2 border-slate-200 rounded-xl p-4 bg-white">
+              <div className="mb-2">
+                <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wide">
+                  กราฟสัดส่วนพื้นที่ / อาคารที่มีปัญหา (%) —{' '}
+                  {plantFilter === 'ALL' ? 'ทั้งหมด (KSP + KPPP)' : plantFilter}
+                </h3>
+                <p className="text-[11px] text-slate-500">
+                  รวมจุด Trouble + Disabled ทั้งหมด {liveReport.totalActiveAcked} จุด ใน{' '}
+                  {liveByBuilding.length} พื้นที่ (คลิกเพื่อเปิดแปลนอาคาร)
+                </p>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+                <div className="sm:col-span-6 h-56">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie
+                        data={liveByBuilding}
+                        dataKey="total"
+                        nameKey="building"
+                        cx="50%"
+                        cy="50%"
+                        innerRadius={45}
+                        outerRadius={78}
+                        paddingAngle={2}
+                        onClick={(entry) => {
+                          if (entry?.screen) onNavigateFloor(entry.screen);
+                        }}
+                        className="cursor-pointer focus:outline-none"
+                      >
+                        {liveByBuilding.map((entry) => (
+                          <Cell key={entry.building} fill={entry.color} stroke="#ffffff" strokeWidth={1.5} />
+                        ))}
+                      </Pie>
+                      <Tooltip
+                        formatter={(value: number, _name: string, props: { payload?: { sharePct?: number; trouble?: number; disabled?: number } }) => [
+                          `${value} จุด (${props.payload?.sharePct ?? 0}% | T:${props.payload?.trouble ?? 0} / D:${props.payload?.disabled ?? 0})`,
+                          'อุปกรณ์มีปัญหา',
+                        ]}
+                        contentStyle={{
+                          backgroundColor: '#fff',
+                          borderColor: '#cbd5e1',
+                          borderRadius: '8px',
+                          fontSize: '12px',
+                        }}
+                      />
+                    </PieChart>
+                  </ResponsiveContainer>
+                </div>
+                <div className="sm:col-span-6 max-h-56 overflow-y-auto pr-1 space-y-1">
+                  {liveByBuilding.map((b) => (
+                    <button
+                      key={b.building}
+                      onClick={() => onNavigateFloor(b.screen)}
+                      className="w-full flex items-center justify-between gap-2 px-2 py-1 rounded-md hover:bg-slate-100 text-left transition"
+                    >
+                      <span className="flex items-center gap-1.5 min-w-0">
+                        <span
+                          className="w-2.5 h-2.5 rounded-full shrink-0"
+                          style={{ backgroundColor: b.color }}
+                        />
+                        <span className="text-[11px] font-semibold text-slate-800 truncate">
+                          {b.building}
+                        </span>
+                        <span
+                          className={`text-[9px] font-bold px-1 rounded shrink-0 ${
+                            b.plant === 'KPPP'
+                              ? 'bg-emerald-100 text-emerald-800'
+                              : 'bg-blue-100 text-blue-800'
+                          }`}
+                        >
+                          {b.plant}
+                        </span>
+                      </span>
+                      <span className="font-mono-num text-[11px] font-bold text-slate-700 shrink-0">
+                        {b.sharePct}%
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="lg:col-span-6 border-2 border-slate-200 rounded-xl p-4 bg-white">
+              <div className="mb-2">
+                <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wide">
+                  อันดับพื้นที่ / อาคารที่มีปัญหาสูงสุด (Trouble vs Disabled)
+                </h3>
+                <p className="text-[11px] text-slate-500">
+                  เปรียบเทียบจำนวนจุดขัดข้องและจุดปิดใช้งานรายอาคาร
+                </p>
+              </div>
+              <div className="h-56">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart
+                    data={liveByBuilding.slice(0, 10)}
+                    layout="vertical"
+                    margin={{ top: 4, right: 20, left: 6, bottom: 0 }}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" horizontal={false} />
+                    <XAxis type="number" allowDecimals={false} tick={{ fontSize: 10, fill: '#64748b' }} />
+                    <YAxis
+                      type="category"
+                      dataKey="building"
+                      width={125}
+                      tick={{ fontSize: 10, fill: '#334155' }}
+                    />
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: '#fff',
+                        borderColor: '#cbd5e1',
+                        borderRadius: '8px',
+                        fontSize: '12px',
+                      }}
+                    />
+                    <Legend wrapperStyle={{ fontSize: '11px' }} />
+                    <Bar dataKey="trouble" name="Trouble" stackId="a" fill="#f59e0b" />
+                    <Bar dataKey="disabled" name="Disabled" stackId="a" fill="#2563eb" radius={[0, 4, 4, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          </div>
+        )}
       </section>
 
       {/* SECTION 2: HISTORICAL ANALYTICS (History.mdb — 170,626 EVENTS) */}
