@@ -17,7 +17,6 @@ import {
   Menu,
   X,
   Ban,
-  Info,
   Cpu,
 } from 'lucide-react';
 import type {
@@ -434,22 +433,6 @@ export default function App() {
             {totalLiveDisabled}
           </span>
         </button>
-
-        {/* Advise */}
-        <div
-          title="Advise (WS)"
-          className={`w-full flex items-center rounded-lg border text-xs bg-purple-500/20 border-purple-400/70 text-purple-200 ${
-            collapsed ? 'flex-col py-2 px-1 gap-0.5' : 'justify-between px-3 py-2'
-          }`}
-        >
-          <span className="flex items-center gap-2">
-            <Info className="w-3.5 h-3.5 text-purple-300" />
-            {!collapsed && <span className="font-semibold text-purple-100">Advise</span>}
-          </span>
-          <span className="font-mono-num font-bold px-1.5 py-0.5 rounded bg-purple-500/50 text-white text-[11px]">
-            {liveReport.workstationCounters.advise}
-          </span>
-        </div>
       </div>
 
       {/* Bottom Utility Actions */}
